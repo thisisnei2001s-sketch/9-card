@@ -106,21 +106,30 @@ export function ResultsScreen() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-0.5">
+                <div className="space-y-1">
                   {result.piles.map((pile, pileIndex) => (
-                    <div key={pileIndex} className="text-center text-xs">
-                      <div className="text-xs font-medium text-gray-600">
-                        {['F', 'M', 'B'][pileIndex]}
+                    <div key={pileIndex} className="text-center">
+                      <div className="text-xs font-medium text-gray-600 mb-0.5">
+                        {['Front', 'Middle', 'Back'][pileIndex]}
+                      </div>
+                      <div className="flex gap-0.5 justify-center">
+                        {pile.cards.map(card => (
+                          <CardComponent 
+                            key={card.id} 
+                            card={card} 
+                            size="small"
+                          />
+                        ))}
                       </div>
                       {pile.result && (
                         <span className={`
-                          inline-block px-0.5 rounded text-xs font-medium whitespace-nowrap
+                          text-xs font-medium mt-0.5 inline-block px-1 rounded
                           ${pile.result.type === 'three_of_a_kind' ? 'bg-purple-100 text-purple-700' :
                             pile.result.type === 'straight_flush' ? 'bg-blue-100 text-blue-700' :
                             pile.result.type === 'straight' ? 'bg-green-100 text-green-700' :
                             'bg-gray-100 text-gray-700'}
                         `}>
-                          {getHandTypeName(pile.result.type).split('_')[0]}
+                          {getHandTypeName(pile.result.type)}
                         </span>
                       )}
                     </div>
