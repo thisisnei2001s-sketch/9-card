@@ -71,7 +71,7 @@ export function ResultsScreen() {
                     <div key={pileIndex} className="bg-gray-50 rounded-lg p-3">
                       <div className="text-center mb-2">
                         <span className="text-sm font-medium text-gray-600">
-                          {['First Pile', 'Middle Pile', 'Last Pile'][pileIndex]}
+                          {['Front (Smallest)', 'Middle', 'Back (Largest)'][pileIndex]}
                         </span>
                         {pile.result && (
                           <span className={`

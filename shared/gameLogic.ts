@@ -130,8 +130,8 @@ export function validatePiles(piles: [Pile, Pile, Pile]): { valid: boolean; erro
     return { valid: false, error: 'First pile must be smaller than or equal to the middle pile' };
   }
   
-  if (pile2Result.value < pile3Result.value) {
-    return { valid: false, error: 'Middle pile must be greater than or equal to the last pile' };
+  if (pile2Result.value > pile3Result.value) {
+    return { valid: false, error: 'Middle pile must be smaller than or equal to the last pile' };
   }
   
   return { valid: true };

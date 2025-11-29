@@ -84,19 +84,65 @@ export function GameScreen() {
   };
 
   const handleAutoArrange = () => {
-    const sorted = [...myHand].sort((a, b) => {
-      const aVal = evaluateHand([a, myHand[0], myHand[1]]).value;
-      const bVal = evaluateHand([b, myHand[0], myHand[1]]).value;
-      return aVal - bVal;
+    const cards = [...myHand];
+    
+    const getCombinations = (indices: number[]): number[][] => {
+      const result: number[][] = [];
+      for (let i = 0; i < indices.length; i++) {
+        for (let j = i + 1; j < indices.length; j++) {
+          for (let k = j + 1; k < indices.length; k++) {
+            result.push([indices[i], indices[j], indices[k]]);
+          }
+        }
+      }
+      return result;
+    };
+    
+    const allIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    const frontCombos = getCombinations(allIndices);
+    
+    frontCombos.sort((a, b) => {
+      const aCards = a.map(i => cards[i]);
+      const bCards = b.map(i => cards[i]);
+      return evaluateHand(aCards).value - evaluateHand(bCards).value;
     });
-
-    const newPiles: [Card[], Card[], Card[]] = [
-      sorted.slice(0, 3),
-      sorted.slice(3, 6),
-      sorted.slice(6, 9)
-    ];
-    setPiles(newPiles);
-    setValidationError(null);
+    
+    let bestArrangement: [Card[], Card[], Card[]] | null = null;
+    let bestScore = -1;
+    
+    for (const frontIndices of frontCombos) {
+      const frontCards = frontIndices.map(i => cards[i]);
+      const frontValue = evaluateHand(frontCards).value;
+      
+      const remainingIndices = allIndices.filter(i => !frontIndices.includes(i));
+      const middleCombos = getCombinations(remainingIndices);
+      
+      for (const middleIndices of middleCombos) {
+        const middleCards = middleIndices.map(i => cards[i]);
+        const middleValue = evaluateHand(middleCards).value;
+        
+        if (middleValue < frontValue) continue;
+        
+        const backIndices = remainingIndices.filter(i => !middleIndices.includes(i));
+        const backCards = backIndices.map(i => cards[i]);
+        const backValue = evaluateHand(backCards).value;
+        
+        if (backValue >= middleValue) {
+          const totalScore = frontValue + middleValue + backValue;
+          if (totalScore > bestScore) {
+            bestScore = totalScore;
+            bestArrangement = [frontCards, middleCards, backCards];
+          }
+        }
+      }
+    }
+    
+    if (bestArrangement) {
+      setPiles(bestArrangement);
+      setValidationError(null);
+    } else {
+      setValidationError('Could not find valid arrangement - please arrange manually');
+    }
   };
 
   const getPileEvaluation = (pile: Card[]) => {
@@ -128,7 +174,7 @@ export function GameScreen() {
           {[0, 1, 2].map(pileIndex => {
             const pile = piles[pileIndex];
             const evaluation = getPileEvaluation(pile);
-            const pileLabels = ['First Pile (Smallest)', 'Middle Pile', 'Last Pile (Largest)'];
+            const pileLabels = ['Front Pile (Smallest)', 'Middle Pile', 'Back Pile (Largest)'];
             
             return (
               <div 

@@ -4,7 +4,7 @@ import type {
   GameState, Player, Card, ClientMessage, ServerMessage, ChatMessage, Pile, RoundResult 
 } from '@shared/gameTypes';
 import { 
-  createDeck, shuffleDeck, dealCards, evaluateHand, calculateRoundResults, generateRoomCode 
+  createDeck, shuffleDeck, dealCards, evaluateHand, calculateRoundResults, generateRoomCode, validatePiles 
 } from '@shared/gameLogic';
 import { log } from './index';
 
@@ -232,11 +232,38 @@ function handleSubmitPiles(roomCode: string, playerId: string, piles: [Card[], C
   const player = room.state.players.find(p => p.id === playerId);
   if (!player) return;
 
+  const ws = room.clients.get(playerId);
+
+  if (piles.length !== 3 || piles.some(p => p.length !== 3)) {
+    if (ws) sendError(ws, 'Each pile must have exactly 3 cards');
+    return;
+  }
+
+  const allCardIds = piles.flat().map(c => c.id);
+  const uniqueIds = new Set(allCardIds);
+  if (uniqueIds.size !== 9) {
+    if (ws) sendError(ws, 'All 9 cards must be unique');
+    return;
+  }
+
+  const playerHandIds = new Set(player.hand.map(c => c.id));
+  const invalidCards = allCardIds.filter(id => !playerHandIds.has(id));
+  if (invalidCards.length > 0) {
+    if (ws) sendError(ws, 'Invalid cards submitted');
+    return;
+  }
+
   const formattedPiles: [Pile, Pile, Pile] = [
     { cards: piles[0], result: evaluateHand(piles[0]) },
     { cards: piles[1], result: evaluateHand(piles[1]) },
     { cards: piles[2], result: evaluateHand(piles[2]) }
   ];
+
+  const validation = validatePiles(formattedPiles);
+  if (!validation.valid) {
+    if (ws) sendError(ws, validation.error || 'Invalid pile arrangement');
+    return;
+  }
 
   player.piles = formattedPiles;
   
