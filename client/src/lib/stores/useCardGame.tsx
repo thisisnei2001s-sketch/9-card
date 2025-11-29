@@ -195,5 +195,12 @@ export const useCardGame = create<CardGameState>((set, get) => ({
     if (!socket) return;
 
     socket.send(JSON.stringify({ type: 'remove_ai', aiPlayerId }));
+  },
+
+  kickPlayer: (targetPlayerId) => {
+    const { socket } = get();
+    if (!socket) return;
+
+    socket.send(JSON.stringify({ type: 'kick_player', targetPlayerId }));
   }
 }));

@@ -85,6 +85,12 @@ export function setupGameServer(server: Server) {
               handleRemoveAI(currentRoomCode, currentPlayerId, message.aiPlayerId);
             }
             break;
+
+          case 'kick_player':
+            if (currentRoomCode && currentPlayerId) {
+              handleKickPlayer(currentRoomCode, currentPlayerId, message.targetPlayerId);
+            }
+            break;
         }
       } catch (error) {
         log(`Error processing message: ${error}`, 'game');
@@ -700,6 +706,51 @@ function processAIPlayers(roomCode: string) {
       calculateResults(roomCode);
     }, 500);
   }
+}
+
+function handleKickPlayer(roomCode: string, playerId: string, targetPlayerId: string) {
+  const room = rooms.get(roomCode);
+  if (!room) return;
+
+  const player = room.state.players.find(p => p.id === playerId);
+  if (!player?.isHost) {
+    const ws = room.clients.get(playerId);
+    if (ws) sendError(ws, 'Only the host can kick players');
+    return;
+  }
+
+  if (room.state.phase !== 'lobby') {
+    const ws = room.clients.get(playerId);
+    if (ws) sendError(ws, 'Can only kick players in lobby');
+    return;
+  }
+
+  const targetPlayer = room.state.players.find(p => p.id === targetPlayerId);
+  if (!targetPlayer) {
+    const ws = room.clients.get(playerId);
+    if (ws) sendError(ws, 'Player not found');
+    return;
+  }
+
+  if (targetPlayer.isHost) {
+    const ws = room.clients.get(playerId);
+    if (ws) sendError(ws, 'Cannot kick the host');
+    return;
+  }
+
+  const targetWs = room.clients.get(targetPlayerId);
+  if (targetWs && targetWs.readyState === WebSocket.OPEN) {
+    sendError(targetWs, 'You have been kicked from the room');
+    targetWs.close();
+  }
+
+  room.clients.delete(targetPlayerId);
+  room.state.players = room.state.players.filter(p => p.id !== targetPlayerId);
+
+  broadcastGameState(roomCode);
+  broadcastToRoom(roomCode, { type: 'player_left', playerId: targetPlayerId });
+
+  log(`Player ${targetPlayer.name} was kicked from room ${roomCode} by ${player.name}`, 'game');
 }
 
 function processAIReady(roomCode: string) {

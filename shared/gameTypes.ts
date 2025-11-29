@@ -76,7 +76,8 @@ export type ClientMessage =
   | { type: 'ready' }
   | { type: 'chat'; message: string }
   | { type: 'add_ai' }
-  | { type: 'remove_ai'; aiPlayerId: string };
+  | { type: 'remove_ai'; aiPlayerId: string }
+  | { type: 'kick_player'; targetPlayerId: string };
 
 export type ServerMessage =
   | { type: 'game_state'; state: GameState }

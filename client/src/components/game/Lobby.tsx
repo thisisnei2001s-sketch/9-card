@@ -17,7 +17,8 @@ export function Lobby({ onBack }: LobbyProps) {
     error,
     clearError,
     addAI,
-    removeAI
+    removeAI,
+    kickPlayer
   } = useCardGame();
 
   if (!gameState) {
@@ -97,6 +98,15 @@ export function Lobby({ onBack }: LobbyProps) {
                         title="Remove AI"
                       >
                         X
+                      </button>
+                    )}
+                    {!player.isAI && !player.isHost && isHost && (
+                      <button
+                        onClick={() => kickPlayer(player.id)}
+                        className="w-6 h-6 flex items-center justify-center bg-red-100 text-red-600 rounded-full hover:bg-red-200 transition-colors text-xs font-bold"
+                        title="Kick Player"
+                      >
+                        ⚠
                       </button>
                     )}
                     <span className={`w-3 h-3 rounded-full ${
