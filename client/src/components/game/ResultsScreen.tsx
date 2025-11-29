@@ -65,7 +65,7 @@ export function ResultsScreen() {
           </Button>
         </div>
 
-        <div className="grid grid-cols-2 gap-1 mb-2">
+        <div className="space-y-1 mb-2">
           {roundResults.map((result, index) => {
             const isMe = result.playerName === playerName;
             const scoreColor = result.roundScore > 0 ? 'text-green-600' : 
@@ -78,39 +78,33 @@ export function ResultsScreen() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: index * 0.15 }}
                 className={`
-                  bg-white/95 backdrop-blur rounded p-1.5 shadow-sm
+                  bg-white/95 backdrop-blur rounded p-1 shadow-sm
                   ${isMe ? 'ring-2 ring-blue-400' : ''}
                 `}
               >
-                <div className="flex items-center justify-between mb-1">
-                  <div className="flex items-center gap-1">
-                    <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white font-bold text-xs ${
-                      ['bg-red-500', 'bg-blue-500', 'bg-green-500', 'bg-yellow-500', 'bg-purple-500'][index % 5]
-                    }`}>
-                      {result.playerName.charAt(0).toUpperCase()}
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="font-bold text-xs text-gray-800 truncate">
-                        {result.playerName}
-                        {isMe && <span className="text-blue-600 text-xs">*</span>}
-                      </h3>
-                      {result.isDerby && (
-                        <span className="text-xs text-yellow-600 font-semibold">DERBY</span>
-                      )}
-                    </div>
+                <div className="flex items-center gap-1 mb-0.5">
+                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-white font-bold text-xs flex-shrink-0 ${
+                    ['bg-red-500', 'bg-blue-500', 'bg-green-500', 'bg-yellow-500', 'bg-purple-500'][index % 5]
+                  }`}>
+                    {result.playerName.charAt(0).toUpperCase()}
                   </div>
-                  <div className="text-right">
-                    <div className={`text-sm font-bold ${scoreColor}`}>
-                      {result.roundScore > 0 ? '+' : ''}{result.roundScore}
-                    </div>
+                  <h3 className="font-bold text-xs text-gray-800 truncate flex-1 min-w-0">
+                    {result.playerName}
+                    {isMe && <span className="text-blue-600 text-xs ml-0.5">*</span>}
+                  </h3>
+                  {result.isDerby && (
+                    <span className="text-xs text-yellow-600 font-semibold flex-shrink-0">DERBY</span>
+                  )}
+                  <div className={`text-sm font-bold flex-shrink-0 ${scoreColor}`}>
+                    {result.roundScore > 0 ? '+' : ''}{result.roundScore}
                   </div>
                 </div>
 
-                <div className="space-y-1">
+                <div className="flex gap-1 justify-between">
                   {result.piles.map((pile, pileIndex) => (
-                    <div key={pileIndex} className="text-center">
+                    <div key={pileIndex} className="flex-1 flex flex-col items-center">
                       <div className="text-xs font-medium text-gray-600 mb-0.5">
-                        {['Front', 'Middle', 'Back'][pileIndex]}
+                        {['F', 'M', 'B'][pileIndex]}
                       </div>
                       <div className="flex gap-0.5 justify-center scale-50 origin-top">
                         {pile.cards.map(card => (
@@ -123,13 +117,13 @@ export function ResultsScreen() {
                       </div>
                       {pile.result && (
                         <span className={`
-                          text-xs font-medium mt-0.5 inline-block px-1 rounded
+                          text-xs font-medium px-0.5 rounded leading-tight
                           ${pile.result.type === 'three_of_a_kind' ? 'bg-purple-100 text-purple-700' :
                             pile.result.type === 'straight_flush' ? 'bg-blue-100 text-blue-700' :
                             pile.result.type === 'straight' ? 'bg-green-100 text-green-700' :
                             'bg-gray-100 text-gray-700'}
                         `}>
-                          {getHandTypeName(pile.result.type)}
+                          {getHandTypeName(pile.result.type).split('_')[0]}
                         </span>
                       )}
                     </div>
