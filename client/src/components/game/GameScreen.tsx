@@ -5,7 +5,7 @@ import { Card as CardComponent, CardPlaceholder } from './Card';
 import { Chat } from './Chat';
 import { Button } from '@/components/ui/button';
 import type { Card } from '@shared/gameTypes';
-import { evaluateHand, getHandTypeName, validatePiles } from '@shared/gameLogic';
+import { evaluateHand, getHandTypeName } from '@shared/gameLogic';
 
 export function GameScreen() {
   const { myHand, gameState, submitPiles, playerName } = useCardGame();
@@ -81,14 +81,6 @@ export function GameScreen() {
       return;
     }
 
-    const formattedPiles = piles.map(p => ({ cards: p, result: evaluateHand(p) })) as any;
-    const validation = validatePiles(formattedPiles);
-    
-    if (!validation.valid) {
-      setValidationError(validation.error || 'Invalid pile arrangement');
-      return;
-    }
-
     playSuccess();
     setSubmitted(true);
     submitPiles(piles);
@@ -102,64 +94,12 @@ export function GameScreen() {
 
   const handleAutoArrange = () => {
     const cards = [...myHand];
-    
-    const getCombinations = (indices: number[]): number[][] => {
-      const result: number[][] = [];
-      for (let i = 0; i < indices.length; i++) {
-        for (let j = i + 1; j < indices.length; j++) {
-          for (let k = j + 1; k < indices.length; k++) {
-            result.push([indices[i], indices[j], indices[k]]);
-          }
-        }
-      }
-      return result;
-    };
-    
-    const allIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-    const frontCombos = getCombinations(allIndices);
-    
-    frontCombos.sort((a, b) => {
-      const aCards = a.map(i => cards[i]);
-      const bCards = b.map(i => cards[i]);
-      return evaluateHand(aCards).value - evaluateHand(bCards).value;
-    });
-    
-    let bestArrangement: [Card[], Card[], Card[]] | null = null;
-    let bestScore = -1;
-    
-    for (const frontIndices of frontCombos) {
-      const frontCards = frontIndices.map(i => cards[i]);
-      const frontValue = evaluateHand(frontCards).value;
-      
-      const remainingIndices = allIndices.filter(i => !frontIndices.includes(i));
-      const middleCombos = getCombinations(remainingIndices);
-      
-      for (const middleIndices of middleCombos) {
-        const middleCards = middleIndices.map(i => cards[i]);
-        const middleValue = evaluateHand(middleCards).value;
-        
-        if (middleValue < frontValue) continue;
-        
-        const backIndices = remainingIndices.filter(i => !middleIndices.includes(i));
-        const backCards = backIndices.map(i => cards[i]);
-        const backValue = evaluateHand(backCards).value;
-        
-        if (backValue >= middleValue) {
-          const totalScore = frontValue + middleValue + backValue;
-          if (totalScore > bestScore) {
-            bestScore = totalScore;
-            bestArrangement = [frontCards, middleCards, backCards];
-          }
-        }
-      }
-    }
-    
-    if (bestArrangement) {
-      setPiles(bestArrangement);
-      setValidationError(null);
-    } else {
-      setValidationError('Could not find valid arrangement - please arrange manually');
-    }
+    setPiles([
+      cards.slice(0, 3),
+      cards.slice(3, 6),
+      cards.slice(6, 9)
+    ]);
+    setValidationError(null);
   };
 
   const getPileEvaluation = (pile: Card[]) => {
@@ -216,7 +156,7 @@ export function GameScreen() {
           {[0, 1, 2].map(pileIndex => {
             const pile = piles[pileIndex];
             const evaluation = getPileEvaluation(pile);
-            const pileLabels = ['Front (Smallest)', 'Middle', 'Back (Largest)'];
+            const pileLabels = ['Pile 1', 'Pile 2', 'Pile 3'];
             
             return (
               <div 
@@ -282,50 +222,82 @@ export function GameScreen() {
           </div>
         )}
 
-        <div className="bg-white/95 backdrop-blur rounded-xl p-[clamp(0.5rem,1.5vw,1rem)] shadow-lg mb-[clamp(0.75rem,2vw,1rem)]">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-[clamp(0.5rem,1.5vw,1rem)] mb-[clamp(0.5rem,1.5vw,0.75rem)]">
-            <h3 className="font-semibold text-[clamp(0.75rem,2vw,1rem)] text-gray-700">Your Cards</h3>
-            <div className="flex gap-[clamp(0.25rem,0.75vw,0.5rem)] w-full sm:w-auto">
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={handleAutoArrange}
-                disabled={submitted}
-                className="text-[clamp(0.625rem,1.5vw,0.75rem)]"
-              >
-                Auto
-              </Button>
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={handleClear}
-                disabled={submitted}
-                className="text-[clamp(0.625rem,1.5vw,0.75rem)]"
-              >
-                Clear
-              </Button>
+        {!submitted && (
+          <div className="bg-white/95 backdrop-blur rounded-xl p-[clamp(0.5rem,1.5vw,1rem)] shadow-lg mb-[clamp(0.75rem,2vw,1rem)]">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-[clamp(0.5rem,1.5vw,1rem)] mb-[clamp(0.5rem,1.5vw,0.75rem)]">
+              <h3 className="font-semibold text-[clamp(0.75rem,2vw,1rem)] text-gray-700">Your Cards</h3>
+              <div className="flex gap-[clamp(0.25rem,0.75vw,0.5rem)] w-full sm:w-auto">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={handleAutoArrange}
+                  disabled={submitted}
+                  className="text-[clamp(0.625rem,1.5vw,0.75rem)]"
+                >
+                  Auto
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={handleClear}
+                  disabled={submitted}
+                  className="text-[clamp(0.625rem,1.5vw,0.75rem)]"
+                >
+                  Clear
+                </Button>
+              </div>
+            </div>
+            
+            <div className="flex flex-wrap gap-[clamp(0.25rem,1vw,0.75rem)] justify-center min-h-[clamp(5rem,12vw,8rem)] items-center">
+              {availableCards.length === 0 && !submitted ? (
+                <p className="text-gray-400">All cards placed in piles</p>
+              ) : (
+                availableCards.map((card, index) => (
+                  <CardComponent 
+                    key={card.id} 
+                    card={card} 
+                    onClick={() => handleCardClick(card)}
+                    size="small"
+                    animationType={isNewDeal ? 'deal' : 'none'}
+                    animationDelay={isNewDeal ? index * 0.08 : 0}
+                  />
+                ))
+              )}
             </div>
           </div>
-          
-          <div className="flex flex-wrap gap-[clamp(0.25rem,1vw,0.75rem)] justify-center min-h-[clamp(5rem,12vw,8rem)] items-center">
-            {availableCards.length === 0 && !submitted ? (
-              <p className="text-gray-400">All cards placed in piles</p>
-            ) : availableCards.length === 0 && submitted ? (
-              <p className="text-gray-400">Cards submitted - waiting for other players...</p>
-            ) : (
-              availableCards.map((card, index) => (
-                <CardComponent 
-                  key={card.id} 
-                  card={card} 
-                  onClick={() => handleCardClick(card)}
-                  size="small"
-                  animationType={isNewDeal ? 'deal' : 'none'}
-                  animationDelay={isNewDeal ? index * 0.08 : 0}
-                />
-              ))
-            )}
+        )}
+
+        {submitted && (
+          <div className="bg-white/95 backdrop-blur rounded-xl p-[clamp(0.5rem,1.5vw,1rem)] shadow-lg mb-[clamp(0.75rem,2vw,1rem)]">
+            <h3 className="font-semibold text-[clamp(0.75rem,2vw,1rem)] text-gray-700 mb-[clamp(0.5rem,1.5vw,0.75rem)]">All Players' Arrangements</h3>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-[clamp(0.5rem,1.5vw,1rem)]">
+              {gameState?.players.map(player => (
+                <div key={player.id} className="border rounded-lg p-[clamp(0.5rem,1vw,0.75rem)]">
+                  <p className="font-semibold text-[clamp(0.625rem,1.5vw,0.875rem)] mb-[clamp(0.25rem,0.75vw,0.5rem)] text-gray-700">
+                    {player.name} {player.name === playerName && '(You)'}
+                  </p>
+                  {player.piles ? (
+                    <div className="flex gap-[clamp(0.25rem,0.75vw,0.5rem)] justify-center">
+                      {player.piles.map((pile, pIdx) => (
+                        <div key={pIdx} className="flex flex-col gap-[clamp(0.125rem,0.5vw,0.25rem)]">
+                          {pile.cards.map(card => (
+                            <CardComponent 
+                              key={card.id}
+                              card={card}
+                              size="xs"
+                            />
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[clamp(0.625rem,1.5vw,0.75rem)] text-gray-500">Still arranging...</p>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="flex justify-center gap-[clamp(0.5rem,1.5vw,1rem)] px-[clamp(0.5rem,1vw,0.75rem)]">
           <Button 
