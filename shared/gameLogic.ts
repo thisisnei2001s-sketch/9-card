@@ -1,0 +1,236 @@
+import type { Card, Suit, Rank, HandType, HandResult, Pile, Player, RoundResult } from './gameTypes';
+
+const SUITS: Suit[] = ['clubs', 'diamonds', 'hearts', 'spades'];
+const RANKS: Rank[] = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+
+const RANK_VALUES: Record<Rank, number> = {
+  '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, '10': 10,
+  'J': 11, 'Q': 12, 'K': 13, 'A': 14
+};
+
+const SUIT_VALUES: Record<Suit, number> = {
+  'clubs': 1, 'diamonds': 2, 'hearts': 3, 'spades': 4
+};
+
+export function createDeck(): Card[] {
+  const deck: Card[] = [];
+  for (const suit of SUITS) {
+    for (const rank of RANKS) {
+      deck.push({
+        suit,
+        rank,
+        id: `${rank}_${suit}`
+      });
+    }
+  }
+  return deck;
+}
+
+export function shuffleDeck(deck: Card[]): Card[] {
+  const shuffled = [...deck];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+export function dealCards(deck: Card[], numPlayers: number): Card[][] {
+  const hands: Card[][] = [];
+  for (let i = 0; i < numPlayers; i++) {
+    hands.push(deck.slice(i * 9, (i + 1) * 9));
+  }
+  return hands;
+}
+
+export function getCardValue(card: Card): number {
+  return RANK_VALUES[card.rank] * 10 + SUIT_VALUES[card.suit];
+}
+
+export function compareCards(a: Card, b: Card): number {
+  const rankDiff = RANK_VALUES[a.rank] - RANK_VALUES[b.rank];
+  if (rankDiff !== 0) return rankDiff;
+  return SUIT_VALUES[a.suit] - SUIT_VALUES[b.suit];
+}
+
+export function getHighCard(cards: Card[]): Card {
+  return cards.reduce((highest, card) => 
+    compareCards(card, highest) > 0 ? card : highest
+  );
+}
+
+export function isThreeOfAKind(cards: Card[]): boolean {
+  if (cards.length !== 3) return false;
+  return cards[0].rank === cards[1].rank && cards[1].rank === cards[2].rank;
+}
+
+export function isStraight(cards: Card[]): boolean {
+  if (cards.length !== 3) return false;
+  const sortedRanks = cards
+    .map(c => RANK_VALUES[c.rank])
+    .sort((a, b) => a - b);
+  return sortedRanks[2] - sortedRanks[1] === 1 && sortedRanks[1] - sortedRanks[0] === 1;
+}
+
+export function isFlush(cards: Card[]): boolean {
+  if (cards.length !== 3) return false;
+  return cards[0].suit === cards[1].suit && cards[1].suit === cards[2].suit;
+}
+
+export function isStraightFlush(cards: Card[]): boolean {
+  return isStraight(cards) && isFlush(cards);
+}
+
+export function evaluateHand(cards: Card[]): HandResult {
+  const highCard = getHighCard(cards);
+  const highCardValue = getCardValue(highCard);
+  
+  if (isThreeOfAKind(cards)) {
+    return {
+      type: 'three_of_a_kind',
+      value: 4000 + highCardValue,
+      highCard,
+      cards
+    };
+  }
+  
+  if (isStraightFlush(cards)) {
+    return {
+      type: 'straight_flush',
+      value: 3000 + highCardValue,
+      highCard,
+      cards
+    };
+  }
+  
+  if (isStraight(cards)) {
+    return {
+      type: 'straight',
+      value: 2000 + highCardValue,
+      highCard,
+      cards
+    };
+  }
+  
+  const totalValue = cards.reduce((sum, card) => sum + RANK_VALUES[card.rank], 0);
+  return {
+    type: 'high_card',
+    value: 1000 + totalValue * 10 + SUIT_VALUES[highCard.suit],
+    highCard,
+    cards
+  };
+}
+
+export function validatePiles(piles: [Pile, Pile, Pile]): { valid: boolean; error?: string } {
+  const pile1Result = evaluateHand(piles[0].cards);
+  const pile2Result = evaluateHand(piles[1].cards);
+  const pile3Result = evaluateHand(piles[2].cards);
+  
+  if (pile1Result.value > pile2Result.value) {
+    return { valid: false, error: 'First pile must be smaller than or equal to the middle pile' };
+  }
+  
+  if (pile2Result.value < pile3Result.value) {
+    return { valid: false, error: 'Middle pile must be greater than or equal to the last pile' };
+  }
+  
+  return { valid: true };
+}
+
+export function comparePiles(pile1: Pile, pile2: Pile): number {
+  const result1 = pile1.result || evaluateHand(pile1.cards);
+  const result2 = pile2.result || evaluateHand(pile2.cards);
+  
+  if (result1.value > result2.value) return 1;
+  if (result1.value < result2.value) return -1;
+  return 0;
+}
+
+export function calculateRoundResults(players: Player[], betAmount: number): RoundResult[] {
+  const results: RoundResult[] = [];
+  
+  for (const player of players) {
+    if (!player.piles) continue;
+    
+    const breakdown: RoundResult['breakdown'] = [];
+    let totalScore = 0;
+    let allWins = true;
+    
+    for (const opponent of players) {
+      if (opponent.id === player.id || !opponent.piles) continue;
+      
+      const pileResults: [number, number, number] = [0, 0, 0];
+      let winsAgainstOpponent = 0;
+      
+      for (let i = 0; i < 3; i++) {
+        const result = comparePiles(player.piles[i], opponent.piles[i]);
+        pileResults[i] = result;
+        if (result === 1) winsAgainstOpponent++;
+        else if (result === -1) allWins = false;
+      }
+      
+      const isBreak = winsAgainstOpponent === 3;
+      const multiplier = isBreak ? 2 : 1;
+      const baseScore = pileResults.reduce((sum, r) => sum + r, 0);
+      const totalVsOpponent = baseScore * multiplier * betAmount;
+      
+      totalScore += totalVsOpponent;
+      
+      breakdown.push({
+        opponentId: opponent.id,
+        opponentName: opponent.name,
+        pileResults,
+        isBreak,
+        multiplier,
+        totalVsOpponent
+      });
+    }
+    
+    const isDerby = allWins && breakdown.length > 0 && breakdown.every(b => b.isBreak);
+    if (isDerby) {
+      totalScore *= 2.5;
+    }
+    
+    results.push({
+      playerId: player.id,
+      playerName: player.name,
+      piles: player.piles,
+      roundScore: Math.round(totalScore),
+      breakdown,
+      isDerby
+    });
+  }
+  
+  return results;
+}
+
+export function getHandTypeName(type: HandType): string {
+  switch (type) {
+    case 'three_of_a_kind': return 'Three of a Kind';
+    case 'straight_flush': return 'Straight Flush';
+    case 'straight': return 'Straight';
+    case 'high_card': return 'High Card';
+  }
+}
+
+export function getSuitColor(suit: Suit): 'red' | 'black' {
+  return suit === 'hearts' || suit === 'diamonds' ? 'red' : 'black';
+}
+
+export function getSuitSymbol(suit: Suit): string {
+  switch (suit) {
+    case 'clubs': return '♣';
+    case 'diamonds': return '♦';
+    case 'hearts': return '♥';
+    case 'spades': return '♠';
+  }
+}
+
+export function generateRoomCode(): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return code;
+}
