@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import type { Card as CardType } from '@shared/gameTypes';
 import { getSuitSymbol, getSuitColor } from '@shared/gameLogic';
 
@@ -8,9 +9,19 @@ interface CardProps {
   onClick?: () => void;
   size?: 'small' | 'medium' | 'large';
   faceDown?: boolean;
+  animationDelay?: number;
+  animationType?: 'deal' | 'place' | 'none';
 }
 
-export function Card({ card, selected = false, onClick, size = 'large', faceDown = false }: CardProps) {
+export function Card({ 
+  card, 
+  selected = false, 
+  onClick, 
+  size = 'large', 
+  faceDown = false,
+  animationDelay = 0,
+  animationType = 'none'
+}: CardProps) {
   const suitColor = getSuitColor(card.suit);
   const suitSymbol = getSuitSymbol(card.suit);
   
@@ -26,31 +37,61 @@ export function Card({ card, selected = false, onClick, size = 'large', faceDown
     large: 'text-lg'
   };
 
+  const dealAnimation = {
+    initial: { opacity: 0, y: -100, rotateY: 180 },
+    animate: { opacity: 1, y: 0, rotateY: 0 },
+    transition: { duration: 0.4, delay: animationDelay, ease: 'easeOut' }
+  };
+
+  const placeAnimation = {
+    initial: { scale: 0.8, opacity: 0 },
+    animate: { scale: 1, opacity: 1 },
+    transition: { duration: 0.2, ease: 'easeOut' }
+  };
+
+  const noAnimation = {
+    initial: {},
+    animate: {},
+    transition: {}
+  };
+
+  const animationProps = 
+    animationType === 'deal' ? dealAnimation :
+    animationType === 'place' ? placeAnimation : noAnimation;
+
   if (faceDown) {
     return (
-      <div 
-        className={`${sizeClasses[size]} rounded-lg border-2 border-gray-400 bg-gradient-to-br from-blue-800 to-blue-900 shadow-lg flex items-center justify-center cursor-pointer transition-transform hover:scale-105`}
+      <motion.div 
+        className={`${sizeClasses[size]} rounded-lg border-2 border-gray-400 bg-gradient-to-br from-blue-800 to-blue-900 shadow-lg flex items-center justify-center cursor-pointer`}
         onClick={onClick}
+        whileHover={{ scale: 1.05 }}
+        {...animationProps}
       >
         <div className="text-white opacity-30 text-4xl">♠</div>
-      </div>
+      </motion.div>
     );
   }
 
   return (
-    <div 
+    <motion.div 
       className={`
         ${sizeClasses[size]} 
         rounded-lg border-2 
-        ${selected ? 'border-yellow-400 ring-4 ring-yellow-300 shadow-2xl scale-105' : 'border-gray-300 shadow-lg'}
+        ${selected ? 'border-yellow-400 ring-4 ring-yellow-300 shadow-2xl' : 'border-gray-300 shadow-lg'}
         bg-white 
         cursor-pointer 
-        transition-all duration-200 
-        hover:shadow-xl hover:-translate-y-1
         flex flex-col justify-between p-1.5
         select-none
       `}
       onClick={onClick}
+      initial={animationProps.initial}
+      animate={{ 
+        ...animationProps.animate as object,
+        scale: selected ? 1.05 : 1
+      }}
+      transition={animationProps.transition}
+      whileHover={{ y: -4, boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)' }}
+      layout
     >
       <div className={`${cornerSizes[size]} font-bold ${suitColor === 'red' ? 'text-red-600' : 'text-gray-900'}`}>
         <div>{card.rank}</div>
@@ -67,7 +108,7 @@ export function Card({ card, selected = false, onClick, size = 'large', faceDown
         <div>{card.rank}</div>
         <div>{suitSymbol}</div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useCardGame } from '@/lib/stores/useCardGame';
 import { useAudio } from '@/lib/stores/useAudio';
 import { Card as CardComponent, CardPlaceholder } from './Card';
@@ -15,6 +15,8 @@ export function GameScreen() {
   const [currentPileIndex, setCurrentPileIndex] = useState(0);
   const [submitted, setSubmitted] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [isNewDeal, setIsNewDeal] = useState(true);
+  const prevHandLength = useRef(0);
 
   const availableCards = useMemo(() => {
     const usedIds = new Set([
@@ -26,11 +28,14 @@ export function GameScreen() {
   }, [myHand, piles]);
 
   useEffect(() => {
-    if (myHand.length === 9 && piles.flat().length === 0) {
+    if (myHand.length === 9 && prevHandLength.current === 0) {
+      setIsNewDeal(true);
       for (let i = 0; i < 9; i++) {
         setTimeout(() => playCardDeal(), i * 80);
       }
+      setTimeout(() => setIsNewDeal(false), 1000);
     }
+    prevHandLength.current = myHand.length;
   }, [myHand.length, playCardDeal]);
 
   const handleCardClick = (card: Card) => {
@@ -242,6 +247,7 @@ export function GameScreen() {
                           key={card.id} 
                           card={card} 
                           onClick={() => handleCardClick(card)}
+                          animationType="place"
                         />
                       ))}
                       {Array.from({ length: 3 - pile.length }).map((_, i) => (
@@ -304,12 +310,14 @@ export function GameScreen() {
             ) : availableCards.length === 0 && submitted ? (
               <p className="text-gray-400">Cards submitted - waiting for other players...</p>
             ) : (
-              availableCards.map(card => (
+              availableCards.map((card, index) => (
                 <CardComponent 
                   key={card.id} 
                   card={card} 
                   onClick={() => handleCardClick(card)}
                   size="medium"
+                  animationType={isNewDeal ? 'deal' : 'none'}
+                  animationDelay={isNewDeal ? index * 0.08 : 0}
                 />
               ))
             )}

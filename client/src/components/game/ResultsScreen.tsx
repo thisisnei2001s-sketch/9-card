@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { motion } from 'framer-motion';
 import { useCardGame } from '@/lib/stores/useCardGame';
 import { useAudio } from '@/lib/stores/useAudio';
 import { Card as CardComponent } from './Card';
@@ -51,8 +52,11 @@ export function ResultsScreen() {
                               result.roundScore < 0 ? 'text-red-600' : 'text-gray-600';
             
             return (
-              <div 
+              <motion.div 
                 key={result.playerId}
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: index * 0.15 }}
                 className={`
                   bg-white/95 backdrop-blur rounded-xl p-4 shadow-lg
                   ${isMe ? 'ring-4 ring-blue-400' : ''}
@@ -160,17 +164,25 @@ export function ResultsScreen() {
                     </div>
                   </div>
                 )}
-              </div>
+              </motion.div>
             );
           })}
         </div>
 
-        <div className="bg-white/95 backdrop-blur rounded-xl p-4 shadow-lg mb-6">
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.4, delay: 0.5 }}
+          className="bg-white/95 backdrop-blur rounded-xl p-4 shadow-lg mb-6"
+        >
           <h3 className="font-bold text-lg text-gray-800 mb-3 text-center">Total Scores</h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
             {gameState.players.map((player, index) => (
-              <div 
+              <motion.div 
                 key={player.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3, delay: 0.6 + index * 0.1 }}
                 className={`
                   p-3 rounded-lg text-center relative
                   ${player.name === playerName ? 'bg-blue-100 border-2 border-blue-300' : 'bg-gray-100'}
@@ -196,10 +208,10 @@ export function ResultsScreen() {
                 {player.isReady && (
                   <span className="text-xs text-green-600">Ready</span>
                 )}
-              </div>
+              </motion.div>
             ))}
           </div>
-        </div>
+        </motion.div>
 
         <div className="flex flex-col items-center gap-3">
           <div className="text-white text-center">
