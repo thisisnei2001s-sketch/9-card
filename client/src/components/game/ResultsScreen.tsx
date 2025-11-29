@@ -100,38 +100,33 @@ export function ResultsScreen() {
                   </div>
                 </div>
 
-                {/* Bet calculation breakdown */}
-                <div className="mt-1 space-y-0.5 bg-gray-50 rounded p-1">
-                  <div className="text-xs font-semibold text-gray-700 mb-0.5">การคำนวณเงินเดิมพัน:</div>
-                  {result.breakdown.map((b) => {
-                    const totalColor = b.totalVsOpponent > 0 ? 'text-green-600' : 
-                                      b.totalVsOpponent < 0 ? 'text-red-600' : 'text-gray-600';
-                    const wins = b.pileResults.filter(r => r === 1).length;
-                    const losses = b.pileResults.filter(r => r === -1).length;
-                    const ties = b.pileResults.filter(r => r === 0).length;
-                    
-                    return (
-                      <div key={b.opponentId} className="text-xs bg-white rounded px-1 py-0.5">
-                        <div className="flex justify-between items-center">
-                          <span className="font-medium truncate flex-1 min-w-0">vs {b.opponentName}:</span>
-                          <span className={`font-bold ml-1 flex-shrink-0 ${totalColor}`}>
+                {/* Bet calculation breakdown - Horizontal layout */}
+                <div className="mt-1 bg-gray-50 rounded p-1">
+                  <div className="text-xs font-semibold text-gray-700 mb-1 text-center">การคำนวณเงินเดิมพัน</div>
+                  <div className="flex gap-1 overflow-x-auto pb-0.5">
+                    {result.breakdown.map((b) => {
+                      const totalColor = b.totalVsOpponent > 0 ? 'text-green-600' : 
+                                        b.totalVsOpponent < 0 ? 'text-red-600' : 'text-gray-600';
+                      const wins = b.pileResults.filter(r => r === 1).length;
+                      const losses = b.pileResults.filter(r => r === -1).length;
+                      const ties = b.pileResults.filter(r => r === 0).length;
+                      
+                      return (
+                        <div key={b.opponentId} className="flex-shrink-0 bg-white rounded px-2 py-1 min-w-[85px] text-center">
+                          <div className="text-xs font-medium text-gray-700 truncate mb-0.5">{b.opponentName}</div>
+                          <div className={`text-base font-bold ${totalColor} leading-tight`}>
                             {b.totalVsOpponent > 0 ? '+' : ''}{b.totalVsOpponent}
-                          </span>
+                          </div>
+                          <div className="text-xs text-gray-500 mt-0.5">
+                            <div>{wins}W {losses}L {ties}T</div>
+                            {b.isBreak && <div className="text-yellow-600 font-semibold">เบรก x2</div>}
+                          </div>
                         </div>
-                        <div className="text-xs text-gray-600 mt-0.5">
-                          <span className="mr-2">ชนะ: {wins}</span>
-                          <span className="mr-2">แพ้: {losses}</span>
-                          <span>เสมอ: {ties}</span>
-                          {b.isBreak && <span className="ml-2 text-yellow-600 font-semibold">เบรก x2</span>}
-                        </div>
-                        <div className="text-xs text-gray-500">
-                          ({wins - losses} × ${gameState.betAmount}{b.isBreak ? ' × 2' : ''} = {b.totalVsOpponent > 0 ? '+' : ''}{b.totalVsOpponent})
-                        </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                   {result.isDerby && (
-                    <div className="text-xs bg-yellow-50 rounded px-1 py-0.5 text-yellow-700 font-semibold">
+                    <div className="text-xs bg-yellow-50 rounded px-2 py-1 text-yellow-700 font-semibold text-center mt-1">
                       🏆 Derby Bonus: คูณ 2.5 เท่า!
                     </div>
                   )}
