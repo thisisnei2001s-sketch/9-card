@@ -24,6 +24,8 @@ interface CardGameState {
   ready: () => void;
   sendChat: (message: string) => void;
   clearError: () => void;
+  addAI: () => void;
+  removeAI: (aiPlayerId: string) => void;
 }
 
 export const useCardGame = create<CardGameState>((set, get) => ({
@@ -179,5 +181,19 @@ export const useCardGame = create<CardGameState>((set, get) => ({
     socket.send(JSON.stringify({ type: 'chat', message }));
   },
 
-  clearError: () => set({ error: null })
+  clearError: () => set({ error: null }),
+
+  addAI: () => {
+    const { socket } = get();
+    if (!socket) return;
+
+    socket.send(JSON.stringify({ type: 'add_ai' }));
+  },
+
+  removeAI: (aiPlayerId) => {
+    const { socket } = get();
+    if (!socket) return;
+
+    socket.send(JSON.stringify({ type: 'remove_ai', aiPlayerId }));
+  }
 }));

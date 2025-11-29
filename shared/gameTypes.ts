@@ -31,6 +31,7 @@ export interface Player {
   isReady: boolean;
   isHost: boolean;
   isConnected: boolean;
+  isAI?: boolean;
 }
 
 export interface RoundResult {
@@ -73,7 +74,9 @@ export type ClientMessage =
   | { type: 'start_game' }
   | { type: 'submit_piles'; piles: [Card[], Card[], Card[]] }
   | { type: 'ready' }
-  | { type: 'chat'; message: string };
+  | { type: 'chat'; message: string }
+  | { type: 'add_ai' }
+  | { type: 'remove_ai'; aiPlayerId: string };
 
 export type ServerMessage =
   | { type: 'game_state'; state: GameState }

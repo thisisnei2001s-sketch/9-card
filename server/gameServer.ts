@@ -4,9 +4,11 @@ import type {
   GameState, Player, Card, ClientMessage, ServerMessage, ChatMessage, Pile, RoundResult 
 } from '@shared/gameTypes';
 import { 
-  createDeck, shuffleDeck, dealCards, evaluateHand, calculateRoundResults, generateRoomCode, validatePiles 
+  createDeck, shuffleDeck, dealCards, evaluateHand, calculateRoundResults, generateRoomCode, validatePiles, aiArrangeCards 
 } from '@shared/gameLogic';
 import { log } from './index';
+
+const AI_NAMES = ['Bot Alpha', 'Bot Beta', 'Bot Gamma', 'Bot Delta', 'Bot Epsilon'];
 
 interface GameRoom {
   state: GameState;
@@ -66,6 +68,18 @@ export function setupGameServer(server: Server) {
           case 'chat':
             if (currentRoomCode && currentPlayerId) {
               handleChat(currentRoomCode, currentPlayerId, message.message);
+            }
+            break;
+
+          case 'add_ai':
+            if (currentRoomCode && currentPlayerId) {
+              handleAddAI(currentRoomCode, currentPlayerId);
+            }
+            break;
+
+          case 'remove_ai':
+            if (currentRoomCode && currentPlayerId) {
+              handleRemoveAI(currentRoomCode, currentPlayerId, message.aiPlayerId);
             }
             break;
         }
@@ -223,6 +237,10 @@ function handleStartGame(roomCode: string, playerId: string | null) {
   broadcastGameState(roomCode);
   
   log(`Game started in room ${roomCode}`, 'game');
+
+  setTimeout(() => {
+    processAIPlayers(roomCode);
+  }, 1500);
 }
 
 function handleSubmitPiles(roomCode: string, playerId: string, piles: [Card[], Card[], Card[]]) {
@@ -299,6 +317,10 @@ function calculateResults(roomCode: string) {
   broadcastToRoom(roomCode, { type: 'round_results', results });
   
   log(`Results calculated for room ${roomCode}`, 'game');
+
+  setTimeout(() => {
+    processAIReady(roomCode);
+  }, 2000);
 }
 
 function handleReady(roomCode: string, playerId: string) {
@@ -352,6 +374,10 @@ function startNewRound(roomCode: string) {
   broadcastGameState(roomCode);
   
   log(`New round started in room ${roomCode}`, 'game');
+
+  setTimeout(() => {
+    processAIPlayers(roomCode);
+  }, 1500);
 }
 
 function handleChat(roomCode: string, playerId: string, messageText: string) {
@@ -449,4 +475,131 @@ function sendError(ws: WebSocket, message: string) {
 
 function generatePlayerId(): string {
   return Math.random().toString(36).substring(2, 15);
+}
+
+function handleAddAI(roomCode: string, playerId: string) {
+  const room = rooms.get(roomCode);
+  if (!room) return;
+
+  const player = room.state.players.find(p => p.id === playerId);
+  if (!player?.isHost) {
+    const ws = room.clients.get(playerId);
+    if (ws) sendError(ws, 'Only the host can add AI players');
+    return;
+  }
+
+  if (room.state.phase !== 'lobby') {
+    const ws = room.clients.get(playerId);
+    if (ws) sendError(ws, 'Can only add AI in lobby');
+    return;
+  }
+
+  if (room.state.players.length >= room.state.maxPlayers) {
+    const ws = room.clients.get(playerId);
+    if (ws) sendError(ws, 'Room is full');
+    return;
+  }
+
+  const existingAICount = room.state.players.filter(p => p.isAI).length;
+  const aiName = AI_NAMES[existingAICount % AI_NAMES.length];
+  const aiPlayerId = 'ai_' + generatePlayerId();
+
+  const aiPlayer: Player = {
+    id: aiPlayerId,
+    name: aiName,
+    hand: [],
+    piles: null,
+    score: 0,
+    totalScore: 0,
+    isReady: false,
+    isHost: false,
+    isConnected: true,
+    isAI: true
+  };
+
+  room.state.players.push(aiPlayer);
+  broadcastGameState(roomCode);
+  broadcastToRoom(roomCode, { type: 'player_joined', player: aiPlayer });
+
+  log(`AI player ${aiName} added to room ${roomCode}`, 'game');
+}
+
+function handleRemoveAI(roomCode: string, playerId: string, aiPlayerId: string) {
+  const room = rooms.get(roomCode);
+  if (!room) return;
+
+  const player = room.state.players.find(p => p.id === playerId);
+  if (!player?.isHost) {
+    const ws = room.clients.get(playerId);
+    if (ws) sendError(ws, 'Only the host can remove AI players');
+    return;
+  }
+
+  if (room.state.phase !== 'lobby') {
+    const ws = room.clients.get(playerId);
+    if (ws) sendError(ws, 'Can only remove AI in lobby');
+    return;
+  }
+
+  const aiPlayer = room.state.players.find(p => p.id === aiPlayerId && p.isAI);
+  if (!aiPlayer) {
+    const ws = room.clients.get(playerId);
+    if (ws) sendError(ws, 'AI player not found');
+    return;
+  }
+
+  room.state.players = room.state.players.filter(p => p.id !== aiPlayerId);
+  broadcastGameState(roomCode);
+  broadcastToRoom(roomCode, { type: 'player_left', playerId: aiPlayerId });
+
+  log(`AI player ${aiPlayer.name} removed from room ${roomCode}`, 'game');
+}
+
+function processAIPlayers(roomCode: string) {
+  const room = rooms.get(roomCode);
+  if (!room) return;
+
+  const aiPlayers = room.state.players.filter(p => p.isAI && !p.piles);
+  
+  for (const ai of aiPlayers) {
+    if (ai.hand.length !== 9) continue;
+
+    const arrangement = aiArrangeCards(ai.hand);
+    if (!arrangement) continue;
+
+    const formattedPiles: [Pile, Pile, Pile] = [
+      { cards: arrangement[0], result: evaluateHand(arrangement[0]) },
+      { cards: arrangement[1], result: evaluateHand(arrangement[1]) },
+      { cards: arrangement[2], result: evaluateHand(arrangement[2]) }
+    ];
+
+    ai.piles = formattedPiles;
+    log(`AI ${ai.name} submitted piles in room ${roomCode}`, 'game');
+  }
+
+  const allSubmitted = room.state.players.every(p => p.piles !== null);
+  if (allSubmitted) {
+    calculateResults(roomCode);
+  } else {
+    broadcastGameState(roomCode);
+  }
+}
+
+function processAIReady(roomCode: string) {
+  const room = rooms.get(roomCode);
+  if (!room) return;
+
+  const aiPlayers = room.state.players.filter(p => p.isAI && !p.isReady);
+  
+  for (const ai of aiPlayers) {
+    ai.isReady = true;
+    log(`AI ${ai.name} is ready in room ${roomCode}`, 'game');
+  }
+
+  const allReady = room.state.players.every(p => p.isReady);
+  if (allReady) {
+    startNewRound(roomCode);
+  } else {
+    broadcastGameState(roomCode);
+  }
 }

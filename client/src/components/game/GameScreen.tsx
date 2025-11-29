@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useCardGame } from '@/lib/stores/useCardGame';
+import { useAudio } from '@/lib/stores/useAudio';
 import { Card as CardComponent, CardPlaceholder } from './Card';
 import { Chat } from './Chat';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,7 @@ import { evaluateHand, getHandTypeName, validatePiles } from '@shared/gameLogic'
 
 export function GameScreen() {
   const { myHand, gameState, submitPiles, playerName } = useCardGame();
+  const { playCardPlace, playCardDeal, playSuccess } = useAudio();
   const [selectedCards, setSelectedCards] = useState<Card[]>([]);
   const [piles, setPiles] = useState<[Card[], Card[], Card[]]>([[], [], []]);
   const [currentPileIndex, setCurrentPileIndex] = useState(0);
@@ -22,6 +24,14 @@ export function GameScreen() {
     ]);
     return myHand.filter(c => !usedIds.has(c.id));
   }, [myHand, piles]);
+
+  useEffect(() => {
+    if (myHand.length === 9 && piles.flat().length === 0) {
+      for (let i = 0; i < 9; i++) {
+        setTimeout(() => playCardDeal(), i * 80);
+      }
+    }
+  }, [myHand.length, playCardDeal]);
 
   const handleCardClick = (card: Card) => {
     if (submitted) return;
@@ -39,6 +49,7 @@ export function GameScreen() {
       });
       setValidationError(null);
     } else {
+      playCardPlace();
       if (piles[currentPileIndex].length >= 3) {
         const nextPile = piles.findIndex(p => p.length < 3);
         if (nextPile === -1) return;
@@ -73,6 +84,7 @@ export function GameScreen() {
       return;
     }
 
+    playSuccess();
     setSubmitted(true);
     submitPiles(piles);
   };
@@ -155,18 +167,43 @@ export function GameScreen() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-800 to-green-900 p-4">
       <div className="max-w-6xl mx-auto">
-        <div className="bg-white/90 backdrop-blur rounded-xl p-4 mb-4 flex justify-between items-center">
-          <div>
-            <h1 className="text-xl font-bold text-gray-800">Round {gameState?.currentRound}</h1>
-            <p className="text-sm text-gray-600">
-              Bet: ${gameState?.betAmount} per pile | 
-              {submitted ? ' Waiting for others...' : ' Arrange your cards'}
-            </p>
+        <div className="bg-white/90 backdrop-blur rounded-xl p-4 mb-4">
+          <div className="flex justify-between items-center mb-3">
+            <div>
+              <h1 className="text-xl font-bold text-gray-800">Round {gameState?.currentRound}</h1>
+              <p className="text-sm text-gray-600">
+                Bet: ${gameState?.betAmount} per pile | 
+                {submitted ? ' Waiting for others...' : ' Arrange your cards'}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-sm text-gray-600">
+                {waitingCount} player{waitingCount !== 1 ? 's' : ''} still arranging
+              </p>
+            </div>
           </div>
-          <div className="text-right">
-            <p className="text-sm text-gray-600">
-              {waitingCount} player{waitingCount !== 1 ? 's' : ''} still arranging
-            </p>
+          
+          <div className="flex flex-wrap gap-2 justify-center border-t pt-3">
+            {gameState?.players.map((player, index) => (
+              <div 
+                key={player.id}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${
+                  player.name === playerName 
+                    ? 'bg-blue-100 border border-blue-300' 
+                    : 'bg-gray-100'
+                }`}
+              >
+                <span className={`w-2 h-2 rounded-full ${
+                  player.isConnected ? 'bg-green-500' : 'bg-gray-400'
+                }`} />
+                <span className="font-medium">{player.name}</span>
+                {player.piles ? (
+                  <span className="text-green-600 text-xs">Ready</span>
+                ) : (
+                  <span className="text-yellow-600 text-xs">Arranging...</span>
+                )}
+              </div>
+            ))}
           </div>
         </div>
 

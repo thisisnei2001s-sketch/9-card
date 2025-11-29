@@ -15,7 +15,9 @@ export function Lobby({ onBack }: LobbyProps) {
     roomCode,
     startGame,
     error,
-    clearError
+    clearError,
+    addAI,
+    removeAI
   } = useCardGame();
 
   if (!gameState) {
@@ -78,10 +80,24 @@ export function Lobby({ onBack }: LobbyProps) {
                     )}
                   </div>
                   <div className="flex items-center gap-2">
+                    {player.isAI && (
+                      <span className="px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded-full">
+                        AI
+                      </span>
+                    )}
                     {player.isHost && (
                       <span className="px-2 py-1 bg-yellow-100 text-yellow-700 text-xs rounded-full">
                         Host
                       </span>
+                    )}
+                    {player.isAI && isHost && (
+                      <button
+                        onClick={() => removeAI(player.id)}
+                        className="w-6 h-6 flex items-center justify-center bg-red-100 text-red-600 rounded-full hover:bg-red-200 transition-colors text-xs font-bold"
+                        title="Remove AI"
+                      >
+                        X
+                      </button>
                     )}
                     <span className={`w-3 h-3 rounded-full ${
                       player.isConnected ? 'bg-green-500' : 'bg-gray-300'
@@ -108,6 +124,16 @@ export function Lobby({ onBack }: LobbyProps) {
                 &times;
               </button>
             </div>
+          )}
+
+          {isHost && gameState.players.length < gameState.maxPlayers && (
+            <Button 
+              onClick={addAI}
+              variant="outline"
+              className="w-full border-purple-300 text-purple-700 hover:bg-purple-50"
+            >
+              + Add AI Opponent
+            </Button>
           )}
 
           <div className="flex gap-3">

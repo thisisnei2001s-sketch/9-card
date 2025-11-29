@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useCardGame } from '@/lib/stores/useCardGame';
+import { useAudio } from '@/lib/stores/useAudio';
 import { Card as CardComponent } from './Card';
 import { Chat } from './Chat';
 import { Button } from '@/components/ui/button';
@@ -8,12 +9,30 @@ import type { RoundResult, Pile } from '@shared/gameTypes';
 
 export function ResultsScreen() {
   const { gameState, roundResults, playerName, ready } = useCardGame();
+  const { playWin, playLose } = useAudio();
+  const hasPlayedSound = useRef(false);
+  
+  const currentPlayer = gameState?.players.find(p => p.name === playerName);
+  const myResult = roundResults.find(r => r.playerName === playerName);
+  const readyCount = gameState?.players.filter(p => p.isReady).length || 0;
+  const currentRound = gameState?.currentRound;
+
+  useEffect(() => {
+    if (myResult && !hasPlayedSound.current) {
+      hasPlayedSound.current = true;
+      if (myResult.roundScore > 0) {
+        playWin();
+      } else if (myResult.roundScore < 0) {
+        playLose();
+      }
+    }
+  }, [myResult, playWin, playLose]);
+
+  useEffect(() => {
+    hasPlayedSound.current = false;
+  }, [currentRound]);
   
   if (!gameState) return null;
-
-  const currentPlayer = gameState.players.find(p => p.name === playerName);
-  const myResult = roundResults.find(r => r.playerName === playerName);
-  const readyCount = gameState.players.filter(p => p.isReady).length;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-800 to-green-900 p-4 overflow-y-auto">
@@ -153,14 +172,19 @@ export function ResultsScreen() {
               <div 
                 key={player.id}
                 className={`
-                  p-3 rounded-lg text-center
+                  p-3 rounded-lg text-center relative
                   ${player.name === playerName ? 'bg-blue-100 border-2 border-blue-300' : 'bg-gray-100'}
                 `}
               >
-                <div className={`w-10 h-10 mx-auto mb-2 rounded-full flex items-center justify-center text-white font-bold ${
-                  ['bg-red-500', 'bg-blue-500', 'bg-green-500', 'bg-yellow-500', 'bg-purple-500'][index % 5]
-                }`}>
-                  {player.name.charAt(0).toUpperCase()}
+                <div className="relative inline-block">
+                  <div className={`w-10 h-10 mx-auto mb-2 rounded-full flex items-center justify-center text-white font-bold ${
+                    ['bg-red-500', 'bg-blue-500', 'bg-green-500', 'bg-yellow-500', 'bg-purple-500'][index % 5]
+                  }`}>
+                    {player.name.charAt(0).toUpperCase()}
+                  </div>
+                  <span className={`absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 border-white ${
+                    player.isConnected ? 'bg-green-500' : 'bg-gray-400'
+                  }`} />
                 </div>
                 <div className="font-medium text-sm">{player.name}</div>
                 <div className={`text-xl font-bold ${

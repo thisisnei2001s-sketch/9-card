@@ -234,3 +234,58 @@ export function generateRoomCode(): string {
   }
   return code;
 }
+
+export function aiArrangeCards(cards: Card[]): [Card[], Card[], Card[]] | null {
+  const getCombinations = (indices: number[]): number[][] => {
+    const result: number[][] = [];
+    for (let i = 0; i < indices.length; i++) {
+      for (let j = i + 1; j < indices.length; j++) {
+        for (let k = j + 1; k < indices.length; k++) {
+          result.push([indices[i], indices[j], indices[k]]);
+        }
+      }
+    }
+    return result;
+  };
+
+  const allIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  const frontCombos = getCombinations(allIndices);
+
+  frontCombos.sort((a, b) => {
+    const aCards = a.map(i => cards[i]);
+    const bCards = b.map(i => cards[i]);
+    return evaluateHand(aCards).value - evaluateHand(bCards).value;
+  });
+
+  let bestArrangement: [Card[], Card[], Card[]] | null = null;
+  let bestScore = -1;
+
+  for (const frontIndices of frontCombos) {
+    const frontCards = frontIndices.map(i => cards[i]);
+    const frontValue = evaluateHand(frontCards).value;
+
+    const remainingIndices = allIndices.filter(i => !frontIndices.includes(i));
+    const middleCombos = getCombinations(remainingIndices);
+
+    for (const middleIndices of middleCombos) {
+      const middleCards = middleIndices.map(i => cards[i]);
+      const middleValue = evaluateHand(middleCards).value;
+
+      if (middleValue < frontValue) continue;
+
+      const backIndices = remainingIndices.filter(i => !middleIndices.includes(i));
+      const backCards = backIndices.map(i => cards[i]);
+      const backValue = evaluateHand(backCards).value;
+
+      if (backValue >= middleValue) {
+        const totalScore = frontValue + middleValue + backValue;
+        if (totalScore > bestScore) {
+          bestScore = totalScore;
+          bestArrangement = [frontCards, middleCards, backCards];
+        }
+      }
+    }
+  }
+
+  return bestArrangement;
+}
