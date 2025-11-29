@@ -4,9 +4,11 @@ import type {
   GameState, Player, Card, ClientMessage, ServerMessage, ChatMessage, Pile, RoundResult 
 } from '@shared/gameTypes';
 import { 
-  createDeck, shuffleDeck, dealCards, evaluateHand, calculateRoundResults, generateRoomCode, validatePiles, aiArrangeCards 
+  createDeck, shuffleDeck, dealCards, evaluateHand, calculateRoundResults, generateRoomCode, validatePiles, aiArrangeCards, getHandTypeName 
 } from '@shared/gameLogic';
 import { log } from './index';
+import { storage } from './storage';
+import type { RoundResultEntry } from '@shared/schema';
 
 const AI_NAMES = ['Bot Alpha', 'Bot Beta', 'Bot Gamma', 'Bot Delta', 'Bot Epsilon'];
 
@@ -14,6 +16,7 @@ interface GameRoom {
   state: GameState;
   clients: Map<string, WebSocket>;
   deck: Card[];
+  gameDbId?: number;
 }
 
 const rooms = new Map<string, GameRoom>();
@@ -195,7 +198,7 @@ function handleJoinRoom(
   log(`${message.playerName} joined room ${message.roomCode}`, 'game');
 }
 
-function handleStartGame(roomCode: string, playerId: string | null) {
+async function handleStartGame(roomCode: string, playerId: string | null) {
   const room = rooms.get(roomCode);
   if (!room) return;
 
@@ -210,6 +213,25 @@ function handleStartGame(roomCode: string, playerId: string | null) {
     const ws = room.clients.get(playerId || '');
     if (ws) sendError(ws, 'Need at least 2 players to start');
     return;
+  }
+
+  try {
+    const gameRecord = await storage.createGame({
+      roomCode,
+      betAmount: room.state.betAmount,
+      hostName: player.name,
+      playerNames: room.state.players.map(p => p.name)
+    });
+    room.gameDbId = gameRecord.id;
+    log(`Game record created with ID ${gameRecord.id} for room ${roomCode}`, 'game');
+
+    for (const p of room.state.players) {
+      if (!p.isAI) {
+        await storage.incrementGamesPlayed(p.name);
+      }
+    }
+  } catch (error) {
+    log(`Error creating game record: ${error}`, 'game');
   }
 
   room.state.phase = 'dealing';
@@ -296,7 +318,7 @@ function handleSubmitPiles(roomCode: string, playerId: string, piles: [Card[], C
   }
 }
 
-function calculateResults(roomCode: string) {
+async function calculateResults(roomCode: string) {
   const room = rooms.get(roomCode);
   if (!room) return;
 
@@ -317,6 +339,57 @@ function calculateResults(roomCode: string) {
   broadcastToRoom(roomCode, { type: 'round_results', results });
   
   log(`Results calculated for room ${roomCode}`, 'game');
+
+  try {
+    if (room.gameDbId) {
+      const roundResultsForDb: RoundResultEntry[] = results.map(r => ({
+        playerId: r.playerId,
+        playerName: r.playerName,
+        piles: r.piles.map(p => ({
+          cards: p.cards.map(c => ({ id: c.id, rank: c.rank, suit: c.suit })),
+          handType: p.result ? getHandTypeName(p.result.type) : 'High Card'
+        })),
+        roundScore: r.roundScore,
+        isDerby: r.isDerby
+      }));
+
+      await storage.saveRound(room.gameDbId, room.state.currentRound, roundResultsForDb);
+
+      for (const result of results) {
+        const player = room.state.players.find(p => p.id === result.playerId);
+        if (player && !player.isAI) {
+          let breaksCount = 0;
+          let threeOfAKind = 0;
+          let straightFlush = 0;
+          let straight = 0;
+
+          for (const breakdown of result.breakdown) {
+            if (breakdown.isBreak) breaksCount++;
+          }
+
+          for (const pile of result.piles) {
+            if (pile.result) {
+              if (pile.result.type === 'three_of_a_kind') threeOfAKind++;
+              if (pile.result.type === 'straight_flush') straightFlush++;
+              if (pile.result.type === 'straight') straight++;
+            }
+          }
+
+          await storage.updatePlayerStats(
+            result.playerName,
+            result.roundScore,
+            result.isDerby,
+            breaksCount,
+            { threeOfAKind, straightFlush, straight }
+          );
+        }
+      }
+      
+      log(`Stats saved for round ${room.state.currentRound} in room ${roomCode}`, 'game');
+    }
+  } catch (error) {
+    log(`Error saving stats: ${error}`, 'game');
+  }
 
   setTimeout(() => {
     processAIReady(roomCode);
@@ -400,7 +473,7 @@ function handleChat(roomCode: string, playerId: string, messageText: string) {
   log(`Chat in room ${roomCode}: ${player.name}: ${messageText}`, 'game');
 }
 
-function handlePlayerDisconnect(roomCode: string, playerId: string) {
+async function handlePlayerDisconnect(roomCode: string, playerId: string) {
   const room = rooms.get(roomCode);
   if (!room) return;
 
@@ -414,6 +487,14 @@ function handlePlayerDisconnect(roomCode: string, playerId: string) {
   const connectedPlayers = room.state.players.filter(p => p.isConnected);
   
   if (connectedPlayers.length === 0) {
+    if (room.gameDbId && room.state.currentRound > 0) {
+      try {
+        await storage.updateGameEnd(room.gameDbId, room.state.currentRound);
+        log(`Game ${room.gameDbId} ended with ${room.state.currentRound} rounds`, 'game');
+      } catch (error) {
+        log(`Error updating game end: ${error}`, 'game');
+      }
+    }
     rooms.delete(roomCode);
     log(`Room ${roomCode} deleted - no players left`, 'game');
     return;
