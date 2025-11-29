@@ -145,16 +145,16 @@ export function evaluateHand(cards: Card[]): HandResult {
   const sortedByRank = [...cards].sort((a, b) => RANK_VALUES[a.rank] - RANK_VALUES[b.rank]);
   
   // Create a value that prioritizes: points > control cards (in order) > suits
-  let highCardValue = 1000 + points * 100;
+  let finalValue = 1000 + points * 100;
   
   // Add control card values (sorted from smallest to largest)
   for (const card of sortedByRank) {
-    highCardValue = highCardValue * 1000 + RANK_VALUES[card.rank] * 10 + SUIT_VALUES[card.suit];
+    finalValue = finalValue * 1000 + RANK_VALUES[card.rank] * 10 + SUIT_VALUES[card.suit];
   }
   
   return {
     type: 'high_card',
-    value: highCardValue,
+    value: finalValue,
     highCard,
     cards
   };
