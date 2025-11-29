@@ -316,13 +316,6 @@ function handleSubmitPiles(roomCode: string, playerId: string, piles: [Card[], C
     { cards: piles[2], result: evaluateHand(piles[2]) }
   ];
 
-  const validation = validatePiles(formattedPiles);
-  if (!validation.valid) {
-    log(`Submit piles validation failed: ${validation.error}`, 'game');
-    if (ws) sendError(ws, validation.error || 'Invalid pile arrangement');
-    return;
-  }
-
   player.piles = formattedPiles;
 
   log(`${player.name} successfully submitted piles in room ${roomCode}`, 'game');
