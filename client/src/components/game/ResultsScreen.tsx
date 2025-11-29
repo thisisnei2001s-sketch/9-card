@@ -45,6 +45,26 @@ export function ResultsScreen() {
           </p>
         </div>
 
+        <div className="flex flex-col items-center gap-3 mb-6">
+          <div className="text-white text-center">
+            <p>{readyCount}/{gameState.players.length} players ready</p>
+            <p className="text-sm text-white/70">Game will restart when everyone is ready</p>
+          </div>
+          
+          <Button 
+            onClick={ready}
+            disabled={currentPlayer?.isReady}
+            className={`
+              px-8 py-3 text-lg
+              ${currentPlayer?.isReady 
+                ? 'bg-gray-400 cursor-not-allowed' 
+                : 'bg-green-600 hover:bg-green-700'}
+            `}
+          >
+            {currentPlayer?.isReady ? 'Waiting for Others...' : 'Ready for Next Round'}
+          </Button>
+        </div>
+
         <div className="grid gap-6 mb-6">
           {roundResults.map((result, index) => {
             const isMe = result.playerName === playerName;
@@ -212,26 +232,6 @@ export function ResultsScreen() {
             ))}
           </div>
         </motion.div>
-
-        <div className="flex flex-col items-center gap-3">
-          <div className="text-white text-center">
-            <p>{readyCount}/{gameState.players.length} players ready</p>
-            <p className="text-sm text-white/70">Game will restart when everyone is ready</p>
-          </div>
-          
-          <Button 
-            onClick={ready}
-            disabled={currentPlayer?.isReady}
-            className={`
-              px-8 py-3 text-lg
-              ${currentPlayer?.isReady 
-                ? 'bg-gray-400 cursor-not-allowed' 
-                : 'bg-green-600 hover:bg-green-700'}
-            `}
-          >
-            {currentPlayer?.isReady ? 'Waiting for Others...' : 'Ready for Next Round'}
-          </Button>
-        </div>
       </div>
 
       <Chat minimized />
