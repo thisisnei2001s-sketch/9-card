@@ -81,6 +81,21 @@ export function isStraightFlush(cards: Card[]): boolean {
   return isStraight(cards) && isFlush(cards);
 }
 
+export function isSian(cards: Card[]): boolean {
+  if (cards.length !== 3) return false;
+  
+  // Check if all cards are J, Q, or K
+  const jqkCards = cards.filter(c => c.rank === 'J' || c.rank === 'Q' || c.rank === 'K');
+  if (jqkCards.length !== 3) return false;
+  
+  // Check if it's NOT a straight (JQK or QKA patterns wouldn't exist since we only have J,Q,K)
+  // For J,Q,K cards, the only valid straight would be JQK
+  if (isStraight(cards)) return false;
+  
+  // If we have 3 cards from {J,Q,K} and it's not a straight, it's a Sian
+  return true;
+}
+
 export function evaluateHand(cards: Card[]): HandResult {
   const highCard = getHighCard(cards);
   const highCardValue = getCardValue(highCard);
@@ -107,6 +122,15 @@ export function evaluateHand(cards: Card[]): HandResult {
     return {
       type: 'straight',
       value: 2000 + highCardValue,
+      highCard,
+      cards
+    };
+  }
+  
+  if (isSian(cards)) {
+    return {
+      type: 'sian',
+      value: 1500 + highCardValue,
       highCard,
       cards
     };
@@ -209,6 +233,7 @@ export function getHandTypeName(type: HandType): string {
     case 'three_of_a_kind': return 'Three of a Kind';
     case 'straight_flush': return 'Straight Flush';
     case 'straight': return 'Straight';
+    case 'sian': return 'Sian';
     case 'high_card': return 'High Card';
   }
 }

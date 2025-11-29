@@ -7,7 +7,7 @@ export interface Card {
   id: string;
 }
 
-export type HandType = 'three_of_a_kind' | 'straight_flush' | 'straight' | 'high_card';
+export type HandType = 'three_of_a_kind' | 'straight_flush' | 'straight' | 'sian' | 'high_card';
 
 export interface HandResult {
   type: HandType;
