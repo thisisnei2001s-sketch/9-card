@@ -152,6 +152,16 @@ export function GameScreen() {
           </div>
         </div>
 
+        <div className="flex justify-center gap-[clamp(0.25rem,1vw,0.75rem)] px-[clamp(0.25rem,0.75vw,0.5rem)] py-[clamp(0.25rem,0.5vw,0.375rem)] bg-white/90 backdrop-blur rounded-lg mb-[clamp(0.375rem,1vw,0.75rem)] shadow-md">
+          <Button 
+            onClick={handleSubmit}
+            disabled={submitted || piles.some(p => p.length !== 3)}
+            className="bg-green-600 hover:bg-green-700 px-[clamp(0.75rem,2.5vw,1.5rem)] py-[clamp(0.375rem,0.8vw,0.625rem)] text-[clamp(0.625rem,1.3vw,0.875rem)]"
+          >
+            {submitted ? 'Submitted!' : 'Submit'}
+          </Button>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-[clamp(0.25rem,1vw,0.75rem)] mb-[clamp(0.375rem,1vw,0.75rem)]">
           {[0, 1, 2].map(pileIndex => {
             const pile = piles[pileIndex];
@@ -298,16 +308,6 @@ export function GameScreen() {
             </div>
           </div>
         )}
-
-        <div className="sticky bottom-0 flex justify-center gap-[clamp(0.25rem,1vw,0.75rem)] px-[clamp(0.25rem,0.75vw,0.5rem)] py-[clamp(0.25rem,0.5vw,0.375rem)] bg-green-800">
-          <Button 
-            onClick={handleSubmit}
-            disabled={submitted || piles.some(p => p.length !== 3)}
-            className="bg-green-600 hover:bg-green-700 px-[clamp(0.75rem,2.5vw,1.5rem)] py-[clamp(0.375rem,0.8vw,0.625rem)] text-[clamp(0.625rem,1.3vw,0.875rem)] w-full sm:w-auto"
-          >
-            {submitted ? 'Submitted!' : 'Submit'}
-          </Button>
-        </div>
       </div>
 
       <Chat minimized />
