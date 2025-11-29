@@ -112,7 +112,7 @@ export function ResultsScreen() {
                       <div className="text-xs font-medium text-gray-600 mb-0.5">
                         {['Front', 'Middle', 'Back'][pileIndex]}
                       </div>
-                      <div className="flex gap-0.5 justify-center">
+                      <div className="flex gap-0.5 justify-center scale-75 origin-top">
                         {pile.cards.map(card => (
                           <CardComponent 
                             key={card.id} 
