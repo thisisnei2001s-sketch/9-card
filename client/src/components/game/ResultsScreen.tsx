@@ -133,33 +133,61 @@ export function ResultsScreen() {
                 </div>
 
                 <div className="flex gap-1 justify-between">
-                  {result.piles.map((pile, pileIndex) => (
-                    <div key={pileIndex} className="flex-1 flex flex-col items-center">
-                      <div className="text-xs font-medium text-gray-600 mb-0.5">
-                        {['F', 'M', 'B'][pileIndex]}
+                  {result.piles.map((pile, pileIndex) => {
+                    // Find which opponent won this pile (if any)
+                    let losToOpponent = null;
+                    for (const breakdown of result.breakdown) {
+                      if (breakdown.pileResults[pileIndex] === -1) {
+                        const opponent = gameState.players.find(p => p.id === breakdown.opponentId);
+                        if (opponent?.piles?.[pileIndex]) {
+                          losToOpponent = {
+                            name: breakdown.opponentName,
+                            hand: opponent.piles[pileIndex].result
+                          };
+                          break; // Only show first opponent if multiple (shouldn't happen in 1v1)
+                        }
+                      }
+                    }
+                    
+                    return (
+                      <div key={pileIndex} className="flex-1 flex flex-col items-center gap-0.5">
+                        <div className="text-xs font-medium text-gray-600">
+                          {['Front', 'Middle', 'Back'][pileIndex]}
+                        </div>
+                        <div className="flex gap-0.5 justify-center scale-90 origin-top">
+                          {pile.cards.map(card => (
+                            <CardComponent 
+                              key={card.id} 
+                              card={card} 
+                              size="small"
+                            />
+                          ))}
+                        </div>
+                        {pile.result && (
+                          <div className="w-full">
+                            <span className={`
+                              text-xs font-medium px-1 rounded leading-tight block text-center
+                              ${pile.result.type === 'three_of_a_kind' ? 'bg-purple-100 text-purple-700' :
+                                pile.result.type === 'straight_flush' ? 'bg-blue-100 text-blue-700' :
+                                pile.result.type === 'straight' ? 'bg-green-100 text-green-700' :
+                                pile.result.type === 'sian' ? 'bg-pink-100 text-pink-700' :
+                                'bg-gray-100 text-gray-700'}
+                            `}>
+                              {getHandTypeName(pile.result.type)}
+                            </span>
+                            {losToOpponent && (
+                              <div className="text-xs bg-red-50 text-red-700 px-1 rounded mt-0.5 text-center leading-tight">
+                                <div className="font-semibold">Lost to {losToOpponent.name}</div>
+                                {losToOpponent.hand && (
+                                  <div className="text-xs">{getHandTypeName(losToOpponent.hand.type)}</div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
-                      <div className="flex gap-0.5 justify-center scale-90 origin-top">
-                        {pile.cards.map(card => (
-                          <CardComponent 
-                            key={card.id} 
-                            card={card} 
-                            size="small"
-                          />
-                        ))}
-                      </div>
-                      {pile.result && (
-                        <span className={`
-                          text-xs font-medium px-0.5 rounded leading-tight
-                          ${pile.result.type === 'three_of_a_kind' ? 'bg-purple-100 text-purple-700' :
-                            pile.result.type === 'straight_flush' ? 'bg-blue-100 text-blue-700' :
-                            pile.result.type === 'straight' ? 'bg-green-100 text-green-700' :
-                            'bg-gray-100 text-gray-700'}
-                        `}>
-                          {getHandTypeName(pile.result.type).split('_')[0]}
-                        </span>
-                      )}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </motion.div>
             );
