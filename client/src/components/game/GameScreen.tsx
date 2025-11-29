@@ -170,29 +170,29 @@ export function GameScreen() {
   const waitingCount = gameState?.players.filter(p => !p.piles).length || 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-800 to-green-900 p-2 sm:p-3 md:p-4">
+    <div className="min-h-screen bg-gradient-to-br from-green-800 to-green-900 p-[clamp(0.5rem,2vw,1.5rem)]">
       <div className="max-w-6xl mx-auto w-full">
-        <div className="bg-white/90 backdrop-blur rounded-xl p-2 sm:p-3 md:p-4 mb-3 sm:mb-4">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-2 sm:mb-3">
+        <div className="bg-white/90 backdrop-blur rounded-xl p-[clamp(0.5rem,2vw,1.5rem)] mb-[clamp(0.75rem,2.5vw,2rem)]">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-[clamp(0.5rem,1.5vw,1rem)] mb-[clamp(0.5rem,1.5vw,1rem)]">
             <div>
-              <h1 className="text-lg sm:text-xl font-bold text-gray-800">Round {gameState?.currentRound}</h1>
-              <p className="text-xs sm:text-sm text-gray-600">
+              <h1 className="text-[clamp(1.125rem,4vw,1.5rem)] font-bold text-gray-800">Round {gameState?.currentRound}</h1>
+              <p className="text-[clamp(0.625rem,1.5vw,0.875rem)] text-gray-600">
                 Bet: ${gameState?.betAmount} per pile | 
                 {submitted ? ' Waiting for others...' : ' Arrange your cards'}
               </p>
             </div>
-            <div className="text-right text-xs sm:text-sm">
+            <div className="text-right text-[clamp(0.625rem,1.5vw,0.875rem)]">
               <p className="text-gray-600">
                 {waitingCount} player{waitingCount !== 1 ? 's' : ''} still arranging
               </p>
             </div>
           </div>
           
-          <div className="flex flex-wrap gap-1 sm:gap-2 justify-center border-t pt-2 sm:pt-3">
+          <div className="flex flex-wrap gap-[clamp(0.25rem,0.75vw,0.5rem)] justify-center border-t pt-[clamp(0.5rem,1vw,0.75rem)]">
             {gameState?.players.map((player, index) => (
               <div 
                 key={player.id}
-                className={`flex items-center gap-1 px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm ${
+                className={`flex items-center gap-[clamp(0.25rem,0.5vw,0.5rem)] px-[clamp(0.5rem,1.5vw,0.75rem)] py-[clamp(0.25rem,0.75vw,0.5rem)] rounded-full text-[clamp(0.625rem,1.5vw,0.875rem)] ${
                   player.name === playerName 
                     ? 'bg-blue-100 border border-blue-300' 
                     : 'bg-gray-100'
@@ -212,7 +212,7 @@ export function GameScreen() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 sm:gap-3 md:gap-4 mb-4 sm:mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-[clamp(0.5rem,1.5vw,1rem)] mb-[clamp(1rem,2.5vw,2rem)]">
           {[0, 1, 2].map(pileIndex => {
             const pile = piles[pileIndex];
             const evaluation = getPileEvaluation(pile);
@@ -223,17 +223,17 @@ export function GameScreen() {
                 key={pileIndex}
                 onClick={() => !submitted && setCurrentPileIndex(pileIndex)}
                 className={`
-                  bg-white/95 backdrop-blur rounded-lg sm:rounded-xl p-2 sm:p-3 md:p-4 transition-all cursor-pointer
-                  ${currentPileIndex === pileIndex && !submitted ? 'ring-2 sm:ring-4 ring-yellow-400 shadow-xl' : 'shadow-lg'}
+                  bg-white/95 backdrop-blur rounded-xl p-[clamp(0.5rem,1.5vw,1rem)] transition-all cursor-pointer
+                  ${currentPileIndex === pileIndex && !submitted ? 'ring-[clamp(0.125rem,0.3vw,0.25rem)] ring-yellow-400 shadow-xl' : 'shadow-lg'}
                   ${submitted ? 'opacity-80' : ''}
                 `}
               >
-                <div className="flex justify-between items-center mb-2 sm:mb-3 gap-1">
-                  <h3 className="font-semibold text-xs sm:text-sm text-gray-700">{pileLabels[pileIndex]}</h3>
-                  <span className="text-xs text-gray-500">{pile.length}/3</span>
+                <div className="flex justify-between items-center mb-[clamp(0.5rem,1.5vw,0.75rem)] gap-1">
+                  <h3 className="font-semibold text-[clamp(0.625rem,2vw,0.875rem)] text-gray-700">{pileLabels[pileIndex]}</h3>
+                  <span className="text-[clamp(0.625rem,1.5vw,0.75rem)] text-gray-500">{pile.length}/3</span>
                 </div>
                 
-                <div className="flex gap-1 sm:gap-2 justify-center min-h-[80px] sm:min-h-[120px] md:min-h-[160px] items-center">
+                <div className="flex gap-[clamp(0.25rem,1vw,0.5rem)] justify-center min-h-[clamp(5rem,15vw,10rem)] items-center">
                   {pile.length === 0 ? (
                     <div className="flex gap-2">
                       <CardPlaceholder />
@@ -277,21 +277,21 @@ export function GameScreen() {
         </div>
 
         {validationError && (
-          <div className="bg-red-100 border border-red-300 text-red-700 px-3 sm:px-4 py-2 rounded-lg mb-3 sm:mb-4 text-xs sm:text-sm text-center">
+          <div className="bg-red-100 border border-red-300 text-red-700 px-[clamp(0.75rem,1.5vw,1rem)] py-[clamp(0.5rem,1vw,0.75rem)] rounded-lg mb-[clamp(0.75rem,2vw,1rem)] text-[clamp(0.625rem,1.5vw,0.875rem)] text-center">
             {validationError}
           </div>
         )}
 
-        <div className="bg-white/95 backdrop-blur rounded-lg sm:rounded-xl p-2 sm:p-3 md:p-4 shadow-lg mb-3 sm:mb-4">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-2 sm:mb-3">
-            <h3 className="font-semibold text-sm sm:text-base text-gray-700">Your Cards</h3>
-            <div className="flex gap-1 sm:gap-2 w-full sm:w-auto">
+        <div className="bg-white/95 backdrop-blur rounded-xl p-[clamp(0.5rem,1.5vw,1rem)] shadow-lg mb-[clamp(0.75rem,2vw,1rem)]">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-[clamp(0.5rem,1.5vw,1rem)] mb-[clamp(0.5rem,1.5vw,0.75rem)]">
+            <h3 className="font-semibold text-[clamp(0.75rem,2vw,1rem)] text-gray-700">Your Cards</h3>
+            <div className="flex gap-[clamp(0.25rem,0.75vw,0.5rem)] w-full sm:w-auto">
               <Button 
                 variant="outline" 
                 size="sm"
                 onClick={handleAutoArrange}
                 disabled={submitted}
-                className="text-xs"
+                className="text-[clamp(0.625rem,1.5vw,0.75rem)]"
               >
                 Auto
               </Button>
@@ -300,14 +300,14 @@ export function GameScreen() {
                 size="sm"
                 onClick={handleClear}
                 disabled={submitted}
-                className="text-xs"
+                className="text-[clamp(0.625rem,1.5vw,0.75rem)]"
               >
                 Clear
               </Button>
             </div>
           </div>
           
-          <div className="flex flex-wrap gap-1 sm:gap-2 md:gap-3 justify-center min-h-[80px] sm:min-h-[100px] md:min-h-[120px] items-center">
+          <div className="flex flex-wrap gap-[clamp(0.25rem,1vw,0.75rem)] justify-center min-h-[clamp(5rem,12vw,8rem)] items-center">
             {availableCards.length === 0 && !submitted ? (
               <p className="text-gray-400">All cards placed in piles</p>
             ) : availableCards.length === 0 && submitted ? (
@@ -327,11 +327,11 @@ export function GameScreen() {
           </div>
         </div>
 
-        <div className="flex justify-center gap-2 sm:gap-4 px-2">
+        <div className="flex justify-center gap-[clamp(0.5rem,1.5vw,1rem)] px-[clamp(0.5rem,1vw,0.75rem)]">
           <Button 
             onClick={handleSubmit}
             disabled={submitted || piles.some(p => p.length !== 3)}
-            className="bg-green-600 hover:bg-green-700 px-4 sm:px-8 py-2 sm:py-3 text-sm sm:text-base w-full sm:w-auto"
+            className="bg-green-600 hover:bg-green-700 px-[clamp(1rem,3vw,2rem)] py-[clamp(0.5rem,1vw,0.75rem)] text-[clamp(0.75rem,1.5vw,1rem)] w-full sm:w-auto"
           >
             {submitted ? 'Submitted!' : 'Submit Piles'}
           </Button>
