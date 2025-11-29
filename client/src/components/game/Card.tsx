@@ -38,8 +38,8 @@ export function Card({
   };
 
   const dealAnimation = {
-    initial: { opacity: 0, y: -100, rotateY: 180 },
-    animate: { opacity: 1, y: 0, rotateY: 0 },
+    initial: { opacity: 0, y: -100, scale: 0.8 },
+    animate: { opacity: 1, y: 0, scale: 1 },
     transition: { duration: 0.4, delay: animationDelay, ease: 'easeOut' }
   };
 
