@@ -106,7 +106,7 @@ export function ResultsScreen() {
                       <div className="text-xs font-medium text-gray-600 mb-0.5">
                         {['F', 'M', 'B'][pileIndex]}
                       </div>
-                      <div className="flex gap-0.5 justify-center scale-50 origin-top">
+                      <div className="flex gap-0.5 justify-center scale-65 origin-top">
                         {pile.cards.map(card => (
                           <CardComponent 
                             key={card.id} 
@@ -141,12 +141,12 @@ export function ResultsScreen() {
           className="bg-white/95 backdrop-blur rounded-lg p-1 shadow-lg"
         >
           <h3 className="font-bold text-xs text-gray-800 mb-1 text-center">Totals</h3>
-          <div className="grid grid-cols-2 gap-1">
+          <div className="flex gap-1 justify-between overflow-x-auto">
             {gameState.players.map((player, index) => (
               <div 
                 key={player.id}
                 className={`
-                  p-1 rounded text-center relative text-xs
+                  p-1 rounded text-center relative text-xs flex-shrink-0
                   ${player.name === playerName ? 'bg-blue-100 border border-blue-300' : 'bg-gray-100'}
                 `}
               >
