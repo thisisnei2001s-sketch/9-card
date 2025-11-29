@@ -309,20 +309,28 @@ function handleSubmitPiles(roomCode: string, playerId: string, piles: [Card[], C
 
   log(`${player.name} submitted piles in room ${roomCode}`, 'game');
 
+  broadcastGameState(roomCode);
+
   const allSubmitted = room.state.players.every(p => p.piles !== null);
+  log(`All submitted check: ${allSubmitted} (${room.state.players.filter(p => p.piles !== null).length}/${room.state.players.length})`, 'game');
 
   if (allSubmitted) {
-    calculateResults(roomCode);
-  } else {
-    broadcastGameState(roomCode);
+    setTimeout(() => {
+      calculateResults(roomCode);
+    }, 500);
   }
 }
 
 async function calculateResults(roomCode: string) {
   const room = rooms.get(roomCode);
-  if (!room) return;
+  if (!room) {
+    log(`Cannot calculate results: room ${roomCode} not found`, 'game');
+    return;
+  }
 
+  log(`Calculating results for room ${roomCode}`, 'game');
   const results = calculateRoundResults(room.state.players, room.state.betAmount);
+  log(`Results calculated: ${results.length} players`, 'game');
 
   results.forEach(result => {
     const player = room.state.players.find(p => p.id === result.playerId);
@@ -643,10 +651,16 @@ function processAIPlayers(roomCode: string) {
   const aiPlayers = room.state.players.filter(p => p.isAI && !p.piles);
 
   for (const ai of aiPlayers) {
-    if (ai.hand.length !== 9) continue;
+    if (ai.hand.length !== 9) {
+      log(`AI ${ai.name} has ${ai.hand.length} cards, skipping`, 'game');
+      continue;
+    }
 
     const arrangement = aiArrangeCards(ai.hand);
-    if (!arrangement) continue;
+    if (!arrangement) {
+      log(`AI ${ai.name} failed to arrange cards`, 'game');
+      continue;
+    }
 
     const formattedPiles: [Pile, Pile, Pile] = [
       { cards: arrangement[0], result: evaluateHand(arrangement[0]) },
@@ -658,11 +672,15 @@ function processAIPlayers(roomCode: string) {
     log(`AI ${ai.name} submitted piles in room ${roomCode}`, 'game');
   }
 
+  broadcastGameState(roomCode);
+
   const allSubmitted = room.state.players.every(p => p.piles !== null);
+  log(`AI processing complete. All submitted: ${allSubmitted} (${room.state.players.filter(p => p.piles !== null).length}/${room.state.players.length})`, 'game');
+  
   if (allSubmitted) {
-    calculateResults(roomCode);
-  } else {
-    broadcastGameState(roomCode);
+    setTimeout(() => {
+      calculateResults(roomCode);
+    }, 500);
   }
 }
 
