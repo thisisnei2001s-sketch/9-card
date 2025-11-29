@@ -7,7 +7,7 @@ interface CardProps {
   card: CardType;
   selected?: boolean;
   onClick?: () => void;
-  size?: 'small' | 'medium' | 'large';
+  size?: 'xs' | 'small' | 'medium' | 'large';
   faceDown?: boolean;
   animationDelay?: number;
   animationType?: 'deal' | 'place' | 'none';
@@ -26,12 +26,14 @@ export function Card({
   const suitSymbol = getSuitSymbol(card.suit);
   
   const sizeClasses = {
+    xs: 'w-10 h-14 text-xs',
     small: 'w-14 h-20 text-sm',
     medium: 'w-20 h-28 text-lg',
     large: 'w-28 h-40 text-2xl'
   };
 
   const cornerSizes = {
+    xs: 'text-[0.5rem]',
     small: 'text-xs',
     medium: 'text-sm',
     large: 'text-lg'
@@ -113,12 +115,13 @@ export function Card({
 }
 
 interface CardPlaceholderProps {
-  size?: 'small' | 'medium' | 'large';
+  size?: 'xs' | 'small' | 'medium' | 'large';
   label?: string;
 }
 
 export function CardPlaceholder({ size = 'large', label }: CardPlaceholderProps) {
   const sizeClasses = {
+    xs: 'w-10 h-14',
     small: 'w-14 h-20',
     medium: 'w-20 h-28',
     large: 'w-28 h-40'

@@ -170,29 +170,29 @@ export function GameScreen() {
   const waitingCount = gameState?.players.filter(p => !p.piles).length || 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-800 to-green-900 p-4">
-      <div className="max-w-6xl mx-auto">
-        <div className="bg-white/90 backdrop-blur rounded-xl p-4 mb-4">
-          <div className="flex justify-between items-center mb-3">
+    <div className="min-h-screen bg-gradient-to-br from-green-800 to-green-900 p-2 sm:p-3 md:p-4">
+      <div className="max-w-6xl mx-auto w-full">
+        <div className="bg-white/90 backdrop-blur rounded-xl p-2 sm:p-3 md:p-4 mb-3 sm:mb-4">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-2 sm:mb-3">
             <div>
-              <h1 className="text-xl font-bold text-gray-800">Round {gameState?.currentRound}</h1>
-              <p className="text-sm text-gray-600">
+              <h1 className="text-lg sm:text-xl font-bold text-gray-800">Round {gameState?.currentRound}</h1>
+              <p className="text-xs sm:text-sm text-gray-600">
                 Bet: ${gameState?.betAmount} per pile | 
                 {submitted ? ' Waiting for others...' : ' Arrange your cards'}
               </p>
             </div>
-            <div className="text-right">
-              <p className="text-sm text-gray-600">
+            <div className="text-right text-xs sm:text-sm">
+              <p className="text-gray-600">
                 {waitingCount} player{waitingCount !== 1 ? 's' : ''} still arranging
               </p>
             </div>
           </div>
           
-          <div className="flex flex-wrap gap-2 justify-center border-t pt-3">
+          <div className="flex flex-wrap gap-1 sm:gap-2 justify-center border-t pt-2 sm:pt-3">
             {gameState?.players.map((player, index) => (
               <div 
                 key={player.id}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${
+                className={`flex items-center gap-1 px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm ${
                   player.name === playerName 
                     ? 'bg-blue-100 border border-blue-300' 
                     : 'bg-gray-100'
@@ -212,28 +212,28 @@ export function GameScreen() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 sm:gap-3 md:gap-4 mb-4 sm:mb-6">
           {[0, 1, 2].map(pileIndex => {
             const pile = piles[pileIndex];
             const evaluation = getPileEvaluation(pile);
-            const pileLabels = ['Front Pile (Smallest)', 'Middle Pile', 'Back Pile (Largest)'];
+            const pileLabels = ['Front (Smallest)', 'Middle', 'Back (Largest)'];
             
             return (
               <div 
                 key={pileIndex}
                 onClick={() => !submitted && setCurrentPileIndex(pileIndex)}
                 className={`
-                  bg-white/95 backdrop-blur rounded-xl p-4 transition-all cursor-pointer
-                  ${currentPileIndex === pileIndex && !submitted ? 'ring-4 ring-yellow-400 shadow-xl' : 'shadow-lg'}
+                  bg-white/95 backdrop-blur rounded-lg sm:rounded-xl p-2 sm:p-3 md:p-4 transition-all cursor-pointer
+                  ${currentPileIndex === pileIndex && !submitted ? 'ring-2 sm:ring-4 ring-yellow-400 shadow-xl' : 'shadow-lg'}
                   ${submitted ? 'opacity-80' : ''}
                 `}
               >
-                <div className="flex justify-between items-center mb-3">
-                  <h3 className="font-semibold text-gray-700">{pileLabels[pileIndex]}</h3>
-                  <span className="text-sm text-gray-500">{pile.length}/3</span>
+                <div className="flex justify-between items-center mb-2 sm:mb-3 gap-1">
+                  <h3 className="font-semibold text-xs sm:text-sm text-gray-700">{pileLabels[pileIndex]}</h3>
+                  <span className="text-xs text-gray-500">{pile.length}/3</span>
                 </div>
                 
-                <div className="flex gap-2 justify-center min-h-[160px] items-center">
+                <div className="flex gap-1 sm:gap-2 justify-center min-h-[80px] sm:min-h-[120px] md:min-h-[160px] items-center">
                   {pile.length === 0 ? (
                     <div className="flex gap-2">
                       <CardPlaceholder />
@@ -247,20 +247,21 @@ export function GameScreen() {
                           key={card.id} 
                           card={card} 
                           onClick={() => handleCardClick(card)}
+                          size="small"
                           animationType="place"
                         />
                       ))}
                       {Array.from({ length: 3 - pile.length }).map((_, i) => (
-                        <CardPlaceholder key={`empty-${i}`} />
+                        <CardPlaceholder key={`empty-${i}`} size="small" />
                       ))}
                     </>
                   )}
                 </div>
 
                 {evaluation && (
-                  <div className="mt-3 text-center">
+                  <div className="mt-2 sm:mt-3 text-center">
                     <span className={`
-                      px-3 py-1 rounded-full text-sm font-medium
+                      px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-xs sm:text-sm font-medium
                       ${evaluation.type === 'three_of_a_kind' ? 'bg-purple-100 text-purple-700' :
                         evaluation.type === 'straight_flush' ? 'bg-blue-100 text-blue-700' :
                         evaluation.type === 'straight' ? 'bg-green-100 text-green-700' :
@@ -276,35 +277,37 @@ export function GameScreen() {
         </div>
 
         {validationError && (
-          <div className="bg-red-100 border border-red-300 text-red-700 px-4 py-2 rounded-lg mb-4 text-center">
+          <div className="bg-red-100 border border-red-300 text-red-700 px-3 sm:px-4 py-2 rounded-lg mb-3 sm:mb-4 text-xs sm:text-sm text-center">
             {validationError}
           </div>
         )}
 
-        <div className="bg-white/95 backdrop-blur rounded-xl p-4 shadow-lg mb-4">
-          <div className="flex justify-between items-center mb-3">
-            <h3 className="font-semibold text-gray-700">Your Cards</h3>
-            <div className="flex gap-2">
+        <div className="bg-white/95 backdrop-blur rounded-lg sm:rounded-xl p-2 sm:p-3 md:p-4 shadow-lg mb-3 sm:mb-4">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-2 sm:mb-3">
+            <h3 className="font-semibold text-sm sm:text-base text-gray-700">Your Cards</h3>
+            <div className="flex gap-1 sm:gap-2 w-full sm:w-auto">
               <Button 
                 variant="outline" 
                 size="sm"
                 onClick={handleAutoArrange}
                 disabled={submitted}
+                className="text-xs"
               >
-                Auto Arrange
+                Auto
               </Button>
               <Button 
                 variant="outline" 
                 size="sm"
                 onClick={handleClear}
                 disabled={submitted}
+                className="text-xs"
               >
-                Clear All
+                Clear
               </Button>
             </div>
           </div>
           
-          <div className="flex flex-wrap gap-3 justify-center min-h-[120px] items-center">
+          <div className="flex flex-wrap gap-1 sm:gap-2 md:gap-3 justify-center min-h-[80px] sm:min-h-[100px] md:min-h-[120px] items-center">
             {availableCards.length === 0 && !submitted ? (
               <p className="text-gray-400">All cards placed in piles</p>
             ) : availableCards.length === 0 && submitted ? (
@@ -315,7 +318,7 @@ export function GameScreen() {
                   key={card.id} 
                   card={card} 
                   onClick={() => handleCardClick(card)}
-                  size="medium"
+                  size="small"
                   animationType={isNewDeal ? 'deal' : 'none'}
                   animationDelay={isNewDeal ? index * 0.08 : 0}
                 />
@@ -324,11 +327,11 @@ export function GameScreen() {
           </div>
         </div>
 
-        <div className="flex justify-center gap-4">
+        <div className="flex justify-center gap-2 sm:gap-4 px-2">
           <Button 
             onClick={handleSubmit}
             disabled={submitted || piles.some(p => p.length !== 3)}
-            className="bg-green-600 hover:bg-green-700 px-8 py-3 text-lg"
+            className="bg-green-600 hover:bg-green-700 px-4 sm:px-8 py-2 sm:py-3 text-sm sm:text-base w-full sm:w-auto"
           >
             {submitted ? 'Submitted!' : 'Submit Piles'}
           </Button>
