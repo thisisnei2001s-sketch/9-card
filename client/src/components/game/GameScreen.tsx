@@ -290,13 +290,17 @@ export function GameScreen() {
                     <div className="flex gap-[clamp(0.125rem,0.5vw,0.25rem)] justify-center">
                       {player.piles.map((pile, pIdx) => (
                         <div key={pIdx} className="flex flex-col gap-[clamp(0.06rem,0.25vw,0.125rem)]">
-                          {pile.cards.map(card => (
-                            <CardComponent 
-                              key={card.id}
-                              card={card}
-                              size="xs"
-                            />
-                          ))}
+                          {pile.cards && pile.cards.length > 0 ? (
+                            pile.cards.map(card => (
+                              <CardComponent 
+                                key={card.id}
+                                card={card}
+                                size="xs"
+                              />
+                            ))
+                          ) : (
+                            <div className="text-[clamp(0.375rem,0.8vw,0.5rem)] text-gray-400">...</div>
+                          )}
                         </div>
                       ))}
                     </div>

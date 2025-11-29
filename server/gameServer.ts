@@ -149,7 +149,7 @@ function handleCreateRoom(
   const response: ServerMessage = { type: 'room_created', roomCode };
   ws.send(JSON.stringify(response));
   broadcastGameState(roomCode);
-  
+
   log(`Room ${roomCode} created by ${message.playerName}`, 'game');
 }
 
@@ -159,7 +159,7 @@ function handleJoinRoom(
   callback: (playerId: string, roomCode: string) => void
 ) {
   const room = rooms.get(message.roomCode);
-  
+
   if (!room) {
     sendError(ws, 'Room not found');
     return;
@@ -194,7 +194,7 @@ function handleJoinRoom(
 
   broadcastGameState(message.roomCode);
   broadcastToRoom(message.roomCode, { type: 'player_joined', player });
-  
+
   log(`${message.playerName} joined room ${message.roomCode}`, 'game');
 }
 
@@ -239,7 +239,7 @@ async function handleStartGame(roomCode: string, playerId: string | null) {
   room.deck = shuffleDeck(createDeck());
 
   const hands = dealCards(room.deck, room.state.players.length);
-  
+
   room.state.players.forEach((p, index) => {
     p.hand = hands[index];
     p.piles = null;
@@ -257,7 +257,7 @@ async function handleStartGame(roomCode: string, playerId: string | null) {
 
   room.state.phase = 'arranging';
   broadcastGameState(roomCode);
-  
+
   log(`Game started in room ${roomCode}`, 'game');
 
   setTimeout(() => {
@@ -306,11 +306,11 @@ function handleSubmitPiles(roomCode: string, playerId: string, piles: [Card[], C
   }
 
   player.piles = formattedPiles;
-  
+
   log(`${player.name} submitted piles in room ${roomCode}`, 'game');
 
   const allSubmitted = room.state.players.every(p => p.piles !== null);
-  
+
   if (allSubmitted) {
     calculateResults(roomCode);
   } else {
@@ -323,7 +323,7 @@ async function calculateResults(roomCode: string) {
   if (!room) return;
 
   const results = calculateRoundResults(room.state.players, room.state.betAmount);
-  
+
   results.forEach(result => {
     const player = room.state.players.find(p => p.id === result.playerId);
     if (player) {
@@ -337,7 +337,7 @@ async function calculateResults(roomCode: string) {
 
   broadcastGameState(roomCode);
   broadcastToRoom(roomCode, { type: 'round_results', results });
-  
+
   log(`Results calculated for room ${roomCode}`, 'game');
 
   try {
@@ -384,7 +384,7 @@ async function calculateResults(roomCode: string) {
           );
         }
       }
-      
+
       log(`Stats saved for round ${room.state.currentRound} in room ${roomCode}`, 'game');
     }
   } catch (error) {
@@ -404,11 +404,11 @@ function handleReady(roomCode: string, playerId: string) {
   if (!player) return;
 
   player.isReady = true;
-  
+
   log(`${player.name} is ready in room ${roomCode}`, 'game');
 
   const allReady = room.state.players.every(p => p.isReady);
-  
+
   if (allReady) {
     startNewRound(roomCode);
   } else {
@@ -425,7 +425,7 @@ function startNewRound(roomCode: string) {
   room.deck = shuffleDeck(createDeck());
 
   const hands = dealCards(room.deck, room.state.players.length);
-  
+
   room.state.players.forEach((p, index) => {
     p.hand = hands[index];
     p.piles = null;
@@ -445,7 +445,7 @@ function startNewRound(roomCode: string) {
 
   room.state.phase = 'arranging';
   broadcastGameState(roomCode);
-  
+
   log(`New round started in room ${roomCode}`, 'game');
 
   setTimeout(() => {
@@ -469,7 +469,7 @@ function handleChat(roomCode: string, playerId: string, messageText: string) {
   };
 
   broadcastToRoom(roomCode, { type: 'chat_message', message: chatMessage });
-  
+
   log(`Chat in room ${roomCode}: ${player.name}: ${messageText}`, 'game');
 }
 
@@ -485,7 +485,7 @@ async function handlePlayerDisconnect(roomCode: string, playerId: string) {
   room.clients.delete(playerId);
 
   const connectedPlayers = room.state.players.filter(p => p.isConnected);
-  
+
   if (connectedPlayers.length === 0) {
     if (room.gameDbId && room.state.currentRound > 0) {
       try {
@@ -506,7 +506,7 @@ async function handlePlayerDisconnect(roomCode: string, playerId: string) {
 
   broadcastGameState(roomCode);
   broadcastToRoom(roomCode, { type: 'player_left', playerId });
-  
+
   log(`Player ${playerId} disconnected from room ${roomCode}`, 'game');
 }
 
@@ -515,7 +515,7 @@ function broadcastGameState(roomCode: string) {
   if (!room) return;
 
   const stateToSend = { ...room.state };
-  
+
   if (room.state.phase === 'arranging') {
     stateToSend.players = room.state.players.map(p => ({
       ...p,
@@ -529,7 +529,7 @@ function broadcastGameState(roomCode: string) {
   }
 
   const msg: ServerMessage = { type: 'game_state', state: stateToSend };
-  
+
   room.clients.forEach((ws) => {
     if (ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify(msg));
@@ -641,7 +641,7 @@ function processAIPlayers(roomCode: string) {
   if (!room) return;
 
   const aiPlayers = room.state.players.filter(p => p.isAI && !p.piles);
-  
+
   for (const ai of aiPlayers) {
     if (ai.hand.length !== 9) continue;
 
@@ -671,7 +671,7 @@ function processAIReady(roomCode: string) {
   if (!room) return;
 
   const aiPlayers = room.state.players.filter(p => p.isAI && !p.isReady);
-  
+
   for (const ai of aiPlayers) {
     ai.isReady = true;
     log(`AI ${ai.name} is ready in room ${roomCode}`, 'game');
