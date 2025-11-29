@@ -267,14 +267,23 @@ async function handleStartGame(roomCode: string, playerId: string | null) {
 
 function handleSubmitPiles(roomCode: string, playerId: string, piles: [Card[], Card[], Card[]]) {
   const room = rooms.get(roomCode);
-  if (!room) return;
+  if (!room) {
+    log(`Submit piles failed: room ${roomCode} not found`, 'game');
+    return;
+  }
 
   const player = room.state.players.find(p => p.id === playerId);
-  if (!player) return;
+  if (!player) {
+    log(`Submit piles failed: player ${playerId} not found in room ${roomCode}`, 'game');
+    return;
+  }
+
+  log(`${player.name} attempting to submit piles in room ${roomCode}`, 'game');
 
   const ws = room.clients.get(playerId);
 
   if (piles.length !== 3 || piles.some(p => p.length !== 3)) {
+    log(`Submit piles validation failed: invalid pile structure`, 'game');
     if (ws) sendError(ws, 'Each pile must have exactly 3 cards');
     return;
   }
@@ -282,6 +291,7 @@ function handleSubmitPiles(roomCode: string, playerId: string, piles: [Card[], C
   const allCardIds = piles.flat().map(c => c.id);
   const uniqueIds = new Set(allCardIds);
   if (uniqueIds.size !== 9) {
+    log(`Submit piles validation failed: duplicate cards`, 'game');
     if (ws) sendError(ws, 'All 9 cards must be unique');
     return;
   }
@@ -289,6 +299,7 @@ function handleSubmitPiles(roomCode: string, playerId: string, piles: [Card[], C
   const playerHandIds = new Set(player.hand.map(c => c.id));
   const invalidCards = allCardIds.filter(id => !playerHandIds.has(id));
   if (invalidCards.length > 0) {
+    log(`Submit piles validation failed: invalid cards ${invalidCards.join(', ')}`, 'game');
     if (ws) sendError(ws, 'Invalid cards submitted');
     return;
   }
@@ -301,20 +312,27 @@ function handleSubmitPiles(roomCode: string, playerId: string, piles: [Card[], C
 
   const validation = validatePiles(formattedPiles);
   if (!validation.valid) {
+    log(`Submit piles validation failed: ${validation.error}`, 'game');
     if (ws) sendError(ws, validation.error || 'Invalid pile arrangement');
     return;
   }
 
   player.piles = formattedPiles;
 
-  log(`${player.name} submitted piles in room ${roomCode}`, 'game');
+  log(`${player.name} successfully submitted piles in room ${roomCode}`, 'game');
+  log(`Player piles: ${JSON.stringify(formattedPiles.map(p => p.cards.map(c => c.id)))}`, 'game');
 
   broadcastGameState(roomCode);
 
+  const playersWithPiles = room.state.players.filter(p => p.piles !== null);
   const allSubmitted = room.state.players.every(p => p.piles !== null);
-  log(`All submitted check: ${allSubmitted} (${room.state.players.filter(p => p.piles !== null).length}/${room.state.players.length})`, 'game');
+  
+  log(`Submit status: ${playersWithPiles.length}/${room.state.players.length} players submitted`, 'game');
+  log(`Players with piles: ${playersWithPiles.map(p => p.name).join(', ')}`, 'game');
+  log(`All submitted check: ${allSubmitted}`, 'game');
 
   if (allSubmitted) {
+    log(`All players submitted! Calculating results in 500ms...`, 'game');
     setTimeout(() => {
       calculateResults(roomCode);
     }, 500);
