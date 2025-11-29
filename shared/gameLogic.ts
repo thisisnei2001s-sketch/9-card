@@ -136,10 +136,25 @@ export function evaluateHand(cards: Card[]): HandResult {
     };
   }
   
-  const totalValue = cards.reduce((sum, card) => sum + RANK_VALUES[card.rank], 0);
+  // High card: points (0-9) are sum of ranks mod 10
+  // Tiebreaker 1: control cards (compare by rank from smallest to largest)
+  // Tiebreaker 2: suit of control cards
+  const points = cards.reduce((sum, card) => sum + RANK_VALUES[card.rank], 0) % 10;
+  
+  // Sort cards by rank value (ascending) for control card comparison
+  const sortedByRank = [...cards].sort((a, b) => RANK_VALUES[a.rank] - RANK_VALUES[b.rank]);
+  
+  // Create a value that prioritizes: points > control cards (in order) > suits
+  let highCardValue = 1000 + points * 100;
+  
+  // Add control card values (sorted from smallest to largest)
+  for (const card of sortedByRank) {
+    highCardValue = highCardValue * 1000 + RANK_VALUES[card.rank] * 10 + SUIT_VALUES[card.suit];
+  }
+  
   return {
     type: 'high_card',
-    value: 1000 + totalValue * 10 + SUIT_VALUES[highCard.suit],
+    value: highCardValue,
     highCard,
     cards
   };
