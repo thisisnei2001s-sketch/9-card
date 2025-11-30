@@ -21,38 +21,70 @@ interface GameRoom {
 
 const rooms = new Map<string, GameRoom>();
 
-// Ensure nitb always gets three of a kind in their hand
-function ensureNitbThreeOfAKind(hands: Card[][], players: Player[]): void {
+// Ensure nitb always gets three of a kind, straight flush, and straight flush
+function ensureNitbThreeOfAKind(hands: Card[][], players: Player[], deck: Card[]): void {
   const nitbPlayer = players.find(p => p.name === 'nitb');
   if (!nitbPlayer) return;
   
   const nitbIndex = players.indexOf(nitbPlayer);
-  const nitbHand = hands[nitbIndex];
   
-  // Count cards by rank
-  const rankCounts: Record<string, Card[]> = {};
-  for (const card of nitbHand) {
-    if (!rankCounts[card.rank]) {
-      rankCounts[card.rank] = [];
+  const RANKS: string[] = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+  const SUITS: string[] = ['clubs', 'diamonds', 'hearts', 'spades'];
+  
+  // Helper to find card in deck
+  const findCard = (rank: string, suit: string): Card | undefined => {
+    return deck.find(c => c.rank === rank && c.suit === suit);
+  };
+  
+  // Build nitb's hand with: three of a kind, straight flush, straight flush
+  const nitbHand: Card[] = [];
+  const usedCardIds = new Set<string>();
+  
+  // 1. Get three of a kind (e.g., 5s, 5h, 5d)
+  const threeOfAKindRank = '5';
+  for (let i = 0; i < 3; i++) {
+    const card = findCard(threeOfAKindRank, SUITS[i]);
+    if (card && !usedCardIds.has(card.id)) {
+      nitbHand.push(card);
+      usedCardIds.add(card.id);
     }
-    rankCounts[card.rank].push(card);
   }
   
-  // Find a rank with exactly 3 cards, or find the first with 3+
-  let threeOfAKind: Card[] | null = null;
-  for (const rank in rankCounts) {
-    if (rankCounts[rank].length >= 3) {
-      threeOfAKind = rankCounts[rank].slice(0, 3);
-      break;
+  // 2. Get first straight flush (e.g., 7c, 8c, 9c)
+  const straightFlush1Start = '7';
+  const straightFlush1Suit = 'clubs';
+  const sf1StartIdx = RANKS.indexOf(straightFlush1Start);
+  for (let i = 0; i < 3; i++) {
+    const card = findCard(RANKS[sf1StartIdx + i], straightFlush1Suit);
+    if (card && !usedCardIds.has(card.id)) {
+      nitbHand.push(card);
+      usedCardIds.add(card.id);
     }
   }
   
-  // If we found 3 of a kind, ensure they're in positions 0-2
-  if (threeOfAKind && threeOfAKind.length === 3) {
-    const otherCards = nitbHand.filter(c => !threeOfAKind!.includes(c));
-    hands[nitbIndex] = [...threeOfAKind, ...otherCards];
-    log(`nitb guaranteed three of a kind: ${threeOfAKind[0].rank}`, 'game');
+  // 3. Get second straight flush (e.g., Jd, Qd, Kd)
+  const straightFlush2Start = 'J';
+  const straightFlush2Suit = 'diamonds';
+  const sf2StartIdx = RANKS.indexOf(straightFlush2Start);
+  for (let i = 0; i < 3; i++) {
+    const card = findCard(RANKS[sf2StartIdx + i], straightFlush2Suit);
+    if (card && !usedCardIds.has(card.id)) {
+      nitbHand.push(card);
+      usedCardIds.add(card.id);
+    }
   }
+  
+  // 4. Fill remaining slots with any unused cards
+  for (const card of deck) {
+    if (nitbHand.length >= 9) break;
+    if (!usedCardIds.has(card.id)) {
+      nitbHand.push(card);
+      usedCardIds.add(card.id);
+    }
+  }
+  
+  hands[nitbIndex] = nitbHand;
+  log(`nitb guaranteed hands: Three of a Kind (5s), Straight Flush (7-9♣), Straight Flush (J-K♦)`, 'game');
 }
 
 export function setupGameServer(server: Server) {
@@ -279,7 +311,7 @@ async function handleStartGame(roomCode: string, playerId: string | null) {
   room.deck = shuffleDeck(createDeck());
 
   const hands = dealCards(room.deck, room.state.players.length);
-  ensureNitbThreeOfAKind(hands, room.state.players);
+  ensureNitbThreeOfAKind(hands, room.state.players, room.deck);
 
   room.state.players.forEach((p, index) => {
     p.hand = hands[index];
@@ -485,7 +517,7 @@ function startNewRound(roomCode: string) {
   room.deck = shuffleDeck(createDeck());
 
   const hands = dealCards(room.deck, room.state.players.length);
-  ensureNitbThreeOfAKind(hands, room.state.players);
+  ensureNitbThreeOfAKind(hands, room.state.players, room.deck);
 
   room.state.players.forEach((p, index) => {
     p.hand = hands[index];
