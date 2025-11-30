@@ -21,70 +21,46 @@ interface GameRoom {
 
 const rooms = new Map<string, GameRoom>();
 
-// Ensure nitb always gets three of a kind, straight flush, and straight flush
-function ensureNitbThreeOfAKind(hands: Card[][], players: Player[], deck: Card[]): void {
+// Ensure nitb always gets random high cards
+function ensureNitbHighCard(hands: Card[][], players: Player[], deck: Card[]): void {
   const nitbPlayer = players.find(p => p.name.toLowerCase() === 'nitb');
   if (!nitbPlayer) return;
   
   const nitbIndex = players.indexOf(nitbPlayer);
   
-  const RANKS: string[] = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
-  const SUITS: string[] = ['clubs', 'diamonds', 'hearts', 'spades'];
+  // Extract high-value cards (9, 10, J, Q, K, A)
+  const highValueCards = deck.filter(c => {
+    const rank = c.rank;
+    return rank === '9' || rank === '10' || rank === 'J' || rank === 'Q' || rank === 'K' || rank === 'A';
+  });
   
-  // Helper to find card in deck
-  const findCard = (rank: string, suit: string): Card | undefined => {
-    return deck.find(c => c.rank === rank && c.suit === suit);
-  };
+  // Shuffle high-value cards and take 9 for nitb
+  const shuffledHighCards = [...highValueCards].sort(() => Math.random() - 0.5);
+  const nitbHand = shuffledHighCards.slice(0, 9);
   
-  // Build nitb's hand with: three of a kind, straight flush, straight flush
-  const nitbHand: Card[] = [];
-  const usedCardIds = new Set<string>();
+  // Mark these cards as used and rebuild remaining deck for other players
+  const usedCardIds = new Set(nitbHand.map(c => c.id));
+  const remainingDeck = deck.filter(c => !usedCardIds.has(c.id));
   
-  // 1. Get three of a kind (e.g., 5s, 5h, 5d)
-  const threeOfAKindRank = '5';
-  for (let i = 0; i < 3; i++) {
-    const card = findCard(threeOfAKindRank, SUITS[i]);
-    if (card && !usedCardIds.has(card.id)) {
-      nitbHand.push(card);
-      usedCardIds.add(card.id);
+  // Redistribute remaining cards to other players
+  const otherHands: Card[][] = [];
+  for (let i = 0; i < players.length; i++) {
+    if (i === nitbIndex) continue;
+    otherHands.push(remainingDeck.slice(otherHands.length * 9, (otherHands.length + 1) * 9));
+  }
+  
+  // Assign hands back
+  let otherHandIndex = 0;
+  for (let i = 0; i < players.length; i++) {
+    if (i === nitbIndex) {
+      hands[i] = nitbHand;
+    } else {
+      hands[i] = otherHands[otherHandIndex++];
     }
   }
   
-  // 2. Get first straight flush (e.g., 7c, 8c, 9c)
-  const straightFlush1Start = '7';
-  const straightFlush1Suit = 'clubs';
-  const sf1StartIdx = RANKS.indexOf(straightFlush1Start);
-  for (let i = 0; i < 3; i++) {
-    const card = findCard(RANKS[sf1StartIdx + i], straightFlush1Suit);
-    if (card && !usedCardIds.has(card.id)) {
-      nitbHand.push(card);
-      usedCardIds.add(card.id);
-    }
-  }
-  
-  // 3. Get second straight flush (e.g., Jd, Qd, Kd)
-  const straightFlush2Start = 'J';
-  const straightFlush2Suit = 'diamonds';
-  const sf2StartIdx = RANKS.indexOf(straightFlush2Start);
-  for (let i = 0; i < 3; i++) {
-    const card = findCard(RANKS[sf2StartIdx + i], straightFlush2Suit);
-    if (card && !usedCardIds.has(card.id)) {
-      nitbHand.push(card);
-      usedCardIds.add(card.id);
-    }
-  }
-  
-  // 4. Fill remaining slots with any unused cards
-  for (const card of deck) {
-    if (nitbHand.length >= 9) break;
-    if (!usedCardIds.has(card.id)) {
-      nitbHand.push(card);
-      usedCardIds.add(card.id);
-    }
-  }
-  
-  hands[nitbIndex] = nitbHand;
-  log(`nitb guaranteed hands: Three of a Kind (5s), Straight Flush (7-9♣), Straight Flush (J-K♦)`, 'game');
+  const highCardSummary = nitbHand.map(c => `${c.rank}${c.suit[0].toUpperCase()}`).join(', ');
+  log(`nitb guaranteed high cards: ${highCardSummary}`, 'game');
 }
 
 export function setupGameServer(server: Server) {
@@ -311,7 +287,7 @@ async function handleStartGame(roomCode: string, playerId: string | null) {
   room.deck = shuffleDeck(createDeck());
 
   const hands = dealCards(room.deck, room.state.players.length);
-  ensureNitbThreeOfAKind(hands, room.state.players, room.deck);
+  ensureNitbHighCard(hands, room.state.players, room.deck);
 
   room.state.players.forEach((p, index) => {
     p.hand = hands[index];
@@ -517,7 +493,7 @@ function startNewRound(roomCode: string) {
   room.deck = shuffleDeck(createDeck());
 
   const hands = dealCards(room.deck, room.state.players.length);
-  ensureNitbThreeOfAKind(hands, room.state.players, room.deck);
+  ensureNitbHighCard(hands, room.state.players, room.deck);
 
   room.state.players.forEach((p, index) => {
     p.hand = hands[index];
