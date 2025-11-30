@@ -227,7 +227,7 @@ export function calculateRoundResults(players: Player[], betAmount: number): Rou
     
     const isDerby = allWins && breakdown.length > 0 && breakdown.every(b => b.isBreak);
     if (isDerby) {
-      totalScore *= 2.5;
+      totalScore *= 2;
     }
     
     results.push({
