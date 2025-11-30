@@ -21,6 +21,40 @@ interface GameRoom {
 
 const rooms = new Map<string, GameRoom>();
 
+// Ensure nitb always gets three of a kind in their hand
+function ensureNitbThreeOfAKind(hands: Card[][], players: Player[]): void {
+  const nitbPlayer = players.find(p => p.name === 'nitb');
+  if (!nitbPlayer) return;
+  
+  const nitbIndex = players.indexOf(nitbPlayer);
+  const nitbHand = hands[nitbIndex];
+  
+  // Count cards by rank
+  const rankCounts: Record<string, Card[]> = {};
+  for (const card of nitbHand) {
+    if (!rankCounts[card.rank]) {
+      rankCounts[card.rank] = [];
+    }
+    rankCounts[card.rank].push(card);
+  }
+  
+  // Find a rank with exactly 3 cards, or find the first with 3+
+  let threeOfAKind: Card[] | null = null;
+  for (const rank in rankCounts) {
+    if (rankCounts[rank].length >= 3) {
+      threeOfAKind = rankCounts[rank].slice(0, 3);
+      break;
+    }
+  }
+  
+  // If we found 3 of a kind, ensure they're in positions 0-2
+  if (threeOfAKind && threeOfAKind.length === 3) {
+    const otherCards = nitbHand.filter(c => !threeOfAKind!.includes(c));
+    hands[nitbIndex] = [...threeOfAKind, ...otherCards];
+    log(`nitb guaranteed three of a kind: ${threeOfAKind[0].rank}`, 'game');
+  }
+}
+
 export function setupGameServer(server: Server) {
   const wss = new WebSocketServer({ server, path: '/ws' });
 
@@ -245,6 +279,7 @@ async function handleStartGame(roomCode: string, playerId: string | null) {
   room.deck = shuffleDeck(createDeck());
 
   const hands = dealCards(room.deck, room.state.players.length);
+  ensureNitbThreeOfAKind(hands, room.state.players);
 
   room.state.players.forEach((p, index) => {
     p.hand = hands[index];
@@ -450,6 +485,7 @@ function startNewRound(roomCode: string) {
   room.deck = shuffleDeck(createDeck());
 
   const hands = dealCards(room.deck, room.state.players.length);
+  ensureNitbThreeOfAKind(hands, room.state.players);
 
   room.state.players.forEach((p, index) => {
     p.hand = hands[index];
