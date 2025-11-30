@@ -23,7 +23,7 @@ const rooms = new Map<string, GameRoom>();
 
 // Ensure nitb always gets three of a kind, straight flush, and straight flush
 function ensureNitbThreeOfAKind(hands: Card[][], players: Player[], deck: Card[]): void {
-  const nitbPlayer = players.find(p => p.name === 'nitb');
+  const nitbPlayer = players.find(p => p.name.toLowerCase() === 'nitb');
   if (!nitbPlayer) return;
   
   const nitbIndex = players.indexOf(nitbPlayer);
