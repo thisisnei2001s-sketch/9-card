@@ -118,18 +118,18 @@ export function evaluateHand(cards: Card[]): HandResult {
     };
   }
   
-  if (isStraight(cards)) {
+  if (isSian(cards)) {
     return {
-      type: 'straight',
+      type: 'sian',
       value: 2000 + highCardValue,
       highCard,
       cards
     };
   }
   
-  if (isSian(cards)) {
+  if (isStraight(cards)) {
     return {
-      type: 'sian',
+      type: 'straight',
       value: 1500 + highCardValue,
       highCard,
       cards
