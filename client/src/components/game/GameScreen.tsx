@@ -5,7 +5,6 @@ import { Card as CardComponent, CardPlaceholder } from './Card';
 import { Chat } from './Chat';
 import { Button } from '@/components/ui/button';
 import type { Card } from '@shared/gameTypes';
-import { evaluateHand, getHandTypeName } from '@shared/gameLogic';
 
 export function GameScreen() {
   const { myHand, gameState, submitPiles, playerName } = useCardGame();
@@ -102,11 +101,6 @@ export function GameScreen() {
     setValidationError(null);
   };
 
-  const getPileEvaluation = (pile: Card[]) => {
-    if (pile.length !== 3) return null;
-    return evaluateHand(pile);
-  };
-
   const waitingCount = gameState?.players.filter(p => !p.piles).length || 0;
 
   return (
@@ -165,7 +159,6 @@ export function GameScreen() {
         <div className="grid grid-cols-3 gap-1.5 sm:gap-2 md:gap-3 mb-2 sm:mb-3">
           {[0, 1, 2].map(pileIndex => {
             const pile = piles[pileIndex];
-            const evaluation = getPileEvaluation(pile);
             const pileLabels = ['P1', 'P2', 'P3'];
             
             return (
@@ -207,20 +200,6 @@ export function GameScreen() {
                     </>
                   )}
                 </div>
-
-                {evaluation && (
-                  <div className="mt-1 text-center">
-                    <span className={`
-                      px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-medium leading-tight
-                      ${evaluation.type === 'three_of_a_kind' ? 'bg-purple-100 text-purple-700' :
-                        evaluation.type === 'straight_flush' ? 'bg-blue-100 text-blue-700' :
-                        evaluation.type === 'straight' ? 'bg-green-100 text-green-700' :
-                        'bg-gray-100 text-gray-700'}
-                    `}>
-                      {getHandTypeName(evaluation.type).split(' ')[0]}
-                    </span>
-                  </div>
-                )}
               </div>
             );
           })}
