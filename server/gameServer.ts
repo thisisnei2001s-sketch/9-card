@@ -251,7 +251,7 @@ async function handleStartGame(roomCode: string, playerId: string | null) {
     
     if (p.name === 'nitb') {
       const chance = Math.random() * 100;
-      if (chance < 30) {
+      if (chance < 15) {
         const handType = Math.random() < 0.5 ? 'three_of_a_kind' : 'straight_flush';
         playerHand = generateSpecialHand(room.deck, handType);
         log(`Special hand generated for nitb: ${handType}`, 'game');
@@ -467,7 +467,7 @@ function startNewRound(roomCode: string) {
     
     if (p.name === 'nitb') {
       const chance = Math.random() * 100;
-      if (chance < 30) {
+      if (chance < 15) {
         const handType = Math.random() < 0.5 ? 'three_of_a_kind' : 'straight_flush';
         playerHand = generateSpecialHand(room.deck, handType);
         log(`Special hand generated for nitb: ${handType}`, 'game');
