@@ -198,19 +198,34 @@ export function calculateRoundResults(players: Player[], betAmount: number): Rou
     for (const opponent of players) {
       if (opponent.id === player.id || !opponent.piles) continue;
       
+      // Compare pile-by-pile (ONLY matching piles)
       const pileResults: [number, number, number] = [0, 0, 0];
       let winsAgainstOpponent = 0;
       
-      for (let i = 0; i < 3; i++) {
-        const result = comparePiles(player.piles[i], opponent.piles[i]);
-        pileResults[i] = result;
-        if (result === 1) winsAgainstOpponent++;
-        else if (result === -1) allWins = false;
-      }
+      // Pile 1 vs Pile 1
+      const pile1Result = comparePiles(player.piles[0], opponent.piles[0]);
+      pileResults[0] = pile1Result;
+      if (pile1Result === 1) winsAgainstOpponent++;
+      else if (pile1Result === -1) allWins = false;
       
+      // Pile 2 vs Pile 2
+      const pile2Result = comparePiles(player.piles[1], opponent.piles[1]);
+      pileResults[1] = pile2Result;
+      if (pile2Result === 1) winsAgainstOpponent++;
+      else if (pile2Result === -1) allWins = false;
+      
+      // Pile 3 vs Pile 3
+      const pile3Result = comparePiles(player.piles[2], opponent.piles[2]);
+      pileResults[2] = pile3Result;
+      if (pile3Result === 1) winsAgainstOpponent++;
+      else if (pile3Result === -1) allWins = false;
+      
+      // Scoring: +1 for win, -1 for loss, 0 for tie
+      const baseScore = pileResults[0] + pileResults[1] + pileResults[2];
+      
+      // Apply break multiplier (2x if player wins all 3 piles against this opponent)
       const isBreak = winsAgainstOpponent === 3;
       const multiplier = isBreak ? 2 : 1;
-      const baseScore = pileResults.reduce((sum, r) => sum + r, 0);
       const totalVsOpponent = baseScore * multiplier * betAmount;
       
       totalScore += totalVsOpponent;
@@ -225,6 +240,7 @@ export function calculateRoundResults(players: Player[], betAmount: number): Rou
       });
     }
     
+    // Apply derby multiplier (2x if player wins all piles against ALL opponents)
     const isDerby = allWins && breakdown.length > 0 && breakdown.every(b => b.isBreak);
     if (isDerby) {
       totalScore *= 2;
