@@ -65,46 +65,62 @@ export function ResultsScreen() {
           </Button>
         </div>
 
-        {myResult && (
-          <motion.div 
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="bg-white/95 backdrop-blur rounded p-3 shadow-sm"
-          >
-            <h2 className="font-bold text-sm text-gray-800 mb-2 text-center">Your Selection</h2>
-            <div className="flex gap-2 justify-between">
-              {myResult.piles.map((pile, pileIndex) => (
-                <div key={pileIndex} className="flex-1 flex flex-col items-center gap-1">
-                  <div className="text-xs font-medium text-gray-600">
-                    {['Front', 'Middle', 'Back'][pileIndex]}
+        <div className="space-y-2">
+          {roundResults.map((result, playerIndex) => {
+            const isMe = result.playerName === playerName;
+            return (
+              <motion.div 
+                key={result.playerId}
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: playerIndex * 0.1 }}
+                className={`bg-white/95 backdrop-blur rounded p-2 shadow-sm ${isMe ? 'ring-2 ring-blue-400' : ''}`}
+              >
+                <div className="flex items-center gap-2 mb-2">
+                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-white font-bold text-xs flex-shrink-0 ${
+                    ['bg-red-500', 'bg-blue-500', 'bg-green-500', 'bg-yellow-500', 'bg-purple-500'][playerIndex % 5]
+                  }`}>
+                    {result.playerName.charAt(0).toUpperCase()}
                   </div>
-                  <div className="flex gap-1 justify-center">
-                    {pile.cards.map(card => (
-                      <CardComponent 
-                        key={card.id} 
-                        card={card} 
-                        size="small"
-                      />
-                    ))}
-                  </div>
-                  {pile.result && (
-                    <span className={`
-                      text-xs font-medium px-2 py-1 rounded leading-tight text-center
-                      ${pile.result.type === 'three_of_a_kind' ? 'bg-purple-100 text-purple-700' :
-                        pile.result.type === 'straight_flush' ? 'bg-blue-100 text-blue-700' :
-                        pile.result.type === 'straight' ? 'bg-green-100 text-green-700' :
-                        pile.result.type === 'sian' ? 'bg-pink-100 text-pink-700' :
-                        'bg-gray-100 text-gray-700'}
-                    `}>
-                      {getHandTypeName(pile.result.type)}
-                    </span>
-                  )}
+                  <h3 className="font-bold text-sm text-gray-800">
+                    {result.playerName}
+                    {isMe && <span className="text-blue-600 text-xs ml-1">*</span>}
+                  </h3>
                 </div>
-              ))}
-            </div>
-          </motion.div>
-        )}
+                <div className="flex gap-2 justify-between">
+                  {result.piles.map((pile, pileIndex) => (
+                    <div key={pileIndex} className="flex-1 flex flex-col items-center gap-1">
+                      <div className="text-xs font-medium text-gray-600">
+                        {['Front', 'Middle', 'Back'][pileIndex]}
+                      </div>
+                      <div className="flex gap-0.5 justify-center scale-90 origin-top">
+                        {pile.cards.map(card => (
+                          <CardComponent 
+                            key={card.id} 
+                            card={card} 
+                            size="small"
+                          />
+                        ))}
+                      </div>
+                      {pile.result && (
+                        <span className={`
+                          text-xs font-medium px-1 py-0.5 rounded leading-tight text-center
+                          ${pile.result.type === 'three_of_a_kind' ? 'bg-purple-100 text-purple-700' :
+                            pile.result.type === 'straight_flush' ? 'bg-blue-100 text-blue-700' :
+                            pile.result.type === 'straight' ? 'bg-green-100 text-green-700' :
+                            pile.result.type === 'sian' ? 'bg-pink-100 text-pink-700' :
+                            'bg-gray-100 text-gray-700'}
+                        `}>
+                          {getHandTypeName(pile.result.type)}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
       </div>
 
       <Chat minimized />
