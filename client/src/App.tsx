@@ -45,7 +45,7 @@ function App() {
   };
 
   return (
-    <div style={{ width: '100vw', height: '100vh', position: 'relative', overflow: 'hidden' }}>
+    <div style={{ width: '100vw', minHeight: '100vh', position: 'relative', overflow: 'auto' }}>
       <SoundToggle />
       
       {screen === 'menu' && (
