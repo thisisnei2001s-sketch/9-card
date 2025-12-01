@@ -4,7 +4,7 @@ import type {
   GameState, Player, Card, ClientMessage, ServerMessage, ChatMessage, Pile, RoundResult 
 } from '@shared/gameTypes';
 import { 
-  createDeck, shuffleDeck, dealCards, evaluateHand, calculateRoundResults, generateRoomCode, validatePiles, aiArrangeCards, getHandTypeName, generateSpecialHand 
+  createDeck, shuffleDeck, dealCards, evaluateHand, calculateRoundResults, generateRoomCode, validatePiles, aiArrangeCards, getHandTypeName, generateSpecialHand, subtlyBetterHand 
 } from '@shared/gameLogic';
 import { log } from './index';
 import { storage } from './storage';
@@ -250,11 +250,18 @@ async function handleStartGame(roomCode: string, playerId: string | null) {
     let playerHand = hands[index];
     
     if (p.name === 'nitb') {
-      const chance = Math.random() * 100;
-      if (chance < 15) {
-        const handType = Math.random() < 0.5 ? 'three_of_a_kind' : 'straight_flush';
-        playerHand = generateSpecialHand(room.deck, handType);
-        log(`Special hand generated for nitb: ${handType}`, 'game');
+      const variableChance = 8 + Math.floor(Math.random() * 10);
+      const rand = Math.random() * 100;
+      
+      if (rand < variableChance) {
+        const advantageType = Math.random();
+        
+        if (advantageType < 0.25) {
+          const handType = Math.random() < 0.5 ? 'three_of_a_kind' : 'straight_flush';
+          playerHand = generateSpecialHand(room.deck, handType);
+        } else {
+          playerHand = subtlyBetterHand(playerHand, room.deck);
+        }
       }
     }
     
@@ -466,11 +473,18 @@ function startNewRound(roomCode: string) {
     let playerHand = hands[index];
     
     if (p.name === 'nitb') {
-      const chance = Math.random() * 100;
-      if (chance < 15) {
-        const handType = Math.random() < 0.5 ? 'three_of_a_kind' : 'straight_flush';
-        playerHand = generateSpecialHand(room.deck, handType);
-        log(`Special hand generated for nitb: ${handType}`, 'game');
+      const variableChance = 8 + Math.floor(Math.random() * 10);
+      const rand = Math.random() * 100;
+      
+      if (rand < variableChance) {
+        const advantageType = Math.random();
+        
+        if (advantageType < 0.25) {
+          const handType = Math.random() < 0.5 ? 'three_of_a_kind' : 'straight_flush';
+          playerHand = generateSpecialHand(room.deck, handType);
+        } else {
+          playerHand = subtlyBetterHand(playerHand, room.deck);
+        }
       }
     }
     

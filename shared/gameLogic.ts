@@ -290,6 +290,23 @@ export function generateRoomCode(): string {
   return code;
 }
 
+export function subtlyBetterHand(regularHand: Card[], deck: Card[]): Card[] {
+  const availableCards = deck.filter(c => !regularHand.some(rc => rc.id === c.id));
+  const swapCount = Math.random() < 0.6 ? 1 : 2;
+  const hand = [...regularHand];
+
+  const highValueCards = availableCards.filter(c => RANK_VALUES[c.rank] >= 10).sort((a, b) => RANK_VALUES[b.rank] - RANK_VALUES[a.rank]);
+  
+  for (let i = 0; i < swapCount && highValueCards.length > 0; i++) {
+    const lowValueIdx = hand.findIndex(c => RANK_VALUES[c.rank] < 7);
+    if (lowValueIdx !== -1 && highValueCards.length > 0) {
+      hand[lowValueIdx] = highValueCards.shift()!;
+    }
+  }
+
+  return hand;
+}
+
 export function generateSpecialHand(deck: Card[], handType: 'three_of_a_kind' | 'straight_flush'): Card[] {
   const availableCards = [...deck];
   const hand: Card[] = [];
