@@ -200,35 +200,34 @@ export function calculateRoundResults(players: Player[], betAmount: number): Rou
       
       // Compare pile-by-pile (ONLY matching piles)
       const pileResults: [number, number, number] = [0, 0, 0];
-      let winsAgainstOpponent = 0;
       
-      // Pile 1 vs Pile 1
-      const pile1Result = comparePiles(player.piles[0], opponent.piles[0]);
-      pileResults[0] = pile1Result;
-      if (pile1Result === 1) winsAgainstOpponent++;
-      else if (pile1Result === -1) allWins = false;
+      // Pile 1 vs Pile 1: +1 if win, -1 if loss, 0 if tie
+      pileResults[0] = comparePiles(player.piles[0], opponent.piles[0]);
       
-      // Pile 2 vs Pile 2
-      const pile2Result = comparePiles(player.piles[1], opponent.piles[1]);
-      pileResults[1] = pile2Result;
-      if (pile2Result === 1) winsAgainstOpponent++;
-      else if (pile2Result === -1) allWins = false;
+      // Pile 2 vs Pile 2: +1 if win, -1 if loss, 0 if tie
+      pileResults[1] = comparePiles(player.piles[1], opponent.piles[1]);
       
-      // Pile 3 vs Pile 3
-      const pile3Result = comparePiles(player.piles[2], opponent.piles[2]);
-      pileResults[2] = pile3Result;
-      if (pile3Result === 1) winsAgainstOpponent++;
-      else if (pile3Result === -1) allWins = false;
+      // Pile 3 vs Pile 3: +1 if win, -1 if loss, 0 if tie
+      pileResults[2] = comparePiles(player.piles[2], opponent.piles[2]);
       
-      // Scoring: +1 for win, -1 for loss, 0 for tie
-      const baseScore = pileResults[0] + pileResults[1] + pileResults[2];
+      // Sum all pile results: ranges from -3 to +3
+      const pileSum = pileResults[0] + pileResults[1] + pileResults[2];
       
-      // Apply break multiplier (2x if player wins all 3 piles against this opponent)
-      const isBreak = winsAgainstOpponent === 3;
+      // Check for break (player wins all 3 piles)
+      const isBreak = pileResults[0] === 1 && pileResults[1] === 1 && pileResults[2] === 1;
       const multiplier = isBreak ? 2 : 1;
-      const totalVsOpponent = baseScore * multiplier * betAmount;
+      
+      // Calculate score: if positive, player wins; if negative, player loses
+      const totalVsOpponent = pileSum * multiplier * betAmount;
       
       totalScore += totalVsOpponent;
+      
+      // Track if this is not a break (for derby check)
+      if (!isBreak && pileSum > 0) {
+        allWins = false;
+      } else if (pileSum < 0) {
+        allWins = false;
+      }
       
       breakdown.push({
         opponentId: opponent.id,
