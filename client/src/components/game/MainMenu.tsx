@@ -27,7 +27,7 @@ export function MainMenu({ onEnterLobby }: MainMenuProps) {
 
   const [mode, setMode] = useState<'menu' | 'create' | 'join'>('menu');
   const [maxPlayers, setMaxPlayers] = useState(4);
-  const [betAmount, setBetAmount] = useState(10);
+  const [betAmount, setBetAmount] = useState(2);
 
   useEffect(() => {
     connect();
