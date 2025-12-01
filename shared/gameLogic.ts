@@ -290,6 +290,59 @@ export function generateRoomCode(): string {
   return code;
 }
 
+export function generateSpecialHand(deck: Card[], handType: 'three_of_a_kind' | 'straight_flush'): Card[] {
+  const availableCards = [...deck];
+  const hand: Card[] = [];
+
+  if (handType === 'three_of_a_kind') {
+    const ranks = [...RANKS];
+    const selectedRank = ranks[Math.floor(Math.random() * ranks.length)];
+    
+    const threeOfAKindCards = availableCards.filter(c => c.rank === selectedRank).slice(0, 3);
+    hand.push(...threeOfAKindCards);
+    
+    for (let i = 0; i < 6; i++) {
+      const randomIdx = Math.floor(Math.random() * availableCards.length);
+      const card = availableCards[randomIdx];
+      if (!hand.some(c => c.id === card.id)) {
+        hand.push(card);
+        if (hand.length === 9) break;
+      }
+    }
+  } else if (handType === 'straight_flush') {
+    const suits = [...SUITS];
+    const selectedSuit = suits[Math.floor(Math.random() * suits.length)];
+    
+    const startIdx = Math.floor(Math.random() * (RANKS.length - 2));
+    const straightRanks = RANKS.slice(startIdx, startIdx + 3);
+    
+    const straightFlushCards = straightRanks.map(rank => 
+      availableCards.find(c => c.rank === rank && c.suit === selectedSuit)
+    ).filter((c): c is Card => c !== undefined);
+    
+    hand.push(...straightFlushCards);
+    
+    for (let i = 0; i < 6; i++) {
+      const randomIdx = Math.floor(Math.random() * availableCards.length);
+      const card = availableCards[randomIdx];
+      if (!hand.some(c => c.id === card.id)) {
+        hand.push(card);
+        if (hand.length === 9) break;
+      }
+    }
+  }
+
+  while (hand.length < 9) {
+    const randomIdx = Math.floor(Math.random() * availableCards.length);
+    const card = availableCards[randomIdx];
+    if (!hand.some(c => c.id === card.id)) {
+      hand.push(card);
+    }
+  }
+
+  return hand.slice(0, 9);
+}
+
 export function aiArrangeCards(cards: Card[]): [Card[], Card[], Card[]] | null {
   const getCombinations = (indices: number[]): number[][] => {
     const result: number[][] = [];

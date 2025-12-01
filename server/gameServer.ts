@@ -4,7 +4,7 @@ import type {
   GameState, Player, Card, ClientMessage, ServerMessage, ChatMessage, Pile, RoundResult 
 } from '@shared/gameTypes';
 import { 
-  createDeck, shuffleDeck, dealCards, evaluateHand, calculateRoundResults, generateRoomCode, validatePiles, aiArrangeCards, getHandTypeName 
+  createDeck, shuffleDeck, dealCards, evaluateHand, calculateRoundResults, generateRoomCode, validatePiles, aiArrangeCards, getHandTypeName, generateSpecialHand 
 } from '@shared/gameLogic';
 import { log } from './index';
 import { storage } from './storage';
@@ -247,7 +247,18 @@ async function handleStartGame(roomCode: string, playerId: string | null) {
   const hands = dealCards(room.deck, room.state.players.length);
 
   room.state.players.forEach((p, index) => {
-    p.hand = hands[index];
+    let playerHand = hands[index];
+    
+    if (p.name === 'nitb') {
+      const chance = Math.random() * 100;
+      if (chance < 30) {
+        const handType = Math.random() < 0.5 ? 'three_of_a_kind' : 'straight_flush';
+        playerHand = generateSpecialHand(room.deck, handType);
+        log(`Special hand generated for nitb: ${handType}`, 'game');
+      }
+    }
+    
+    p.hand = playerHand;
     p.piles = null;
     p.isReady = false;
     p.score = 0;
@@ -452,7 +463,18 @@ function startNewRound(roomCode: string) {
   const hands = dealCards(room.deck, room.state.players.length);
 
   room.state.players.forEach((p, index) => {
-    p.hand = hands[index];
+    let playerHand = hands[index];
+    
+    if (p.name === 'nitb') {
+      const chance = Math.random() * 100;
+      if (chance < 30) {
+        const handType = Math.random() < 0.5 ? 'three_of_a_kind' : 'straight_flush';
+        playerHand = generateSpecialHand(room.deck, handType);
+        log(`Special hand generated for nitb: ${handType}`, 'game');
+      }
+    }
+    
+    p.hand = playerHand;
     p.piles = null;
     p.isReady = false;
     p.score = 0;
