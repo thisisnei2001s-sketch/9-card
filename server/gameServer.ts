@@ -245,6 +245,11 @@ async function handleStartGame(roomCode: string, playerId: string | null) {
   room.deck = shuffleDeck(createDeck());
 
   const hands = dealCards(room.deck, room.state.players.length);
+  const dealtCardIds = new Set<string>();
+  
+  room.state.players.forEach((p, index) => {
+    hands[index].forEach(card => dealtCardIds.add(card.id));
+  });
 
   room.state.players.forEach((p, index) => {
     let playerHand = hands[index];
@@ -254,13 +259,25 @@ async function handleStartGame(roomCode: string, playerId: string | null) {
       const rand = Math.random() * 100;
       
       if (rand < variableChance) {
+        const dealtCards = new Set(dealtCardIds);
+        dealtCards.forEach(id => {
+          if (playerHand.some(c => c.id === id)) {
+            dealtCards.delete(id);
+          }
+        });
+        
+        const availableCards = room.deck.filter(c => !dealtCardIds.has(c.id));
         const advantageType = Math.random();
         
         if (advantageType < 0.25) {
           const handType = Math.random() < 0.5 ? 'three_of_a_kind' : 'straight_flush';
-          playerHand = generateSpecialHand(room.deck, handType);
+          playerHand = generateSpecialHand(availableCards, handType);
+          playerHand.forEach(card => dealtCardIds.add(card.id));
+          hands[index].forEach(card => dealtCardIds.delete(card.id));
         } else {
-          playerHand = subtlyBetterHand(playerHand, room.deck);
+          playerHand = subtlyBetterHand(playerHand, availableCards);
+          hands[index] = playerHand;
+          playerHand.forEach(card => dealtCardIds.add(card.id));
         }
       }
     }
@@ -468,6 +485,11 @@ function startNewRound(roomCode: string) {
   room.deck = shuffleDeck(createDeck());
 
   const hands = dealCards(room.deck, room.state.players.length);
+  const dealtCardIds = new Set<string>();
+  
+  room.state.players.forEach((p, index) => {
+    hands[index].forEach(card => dealtCardIds.add(card.id));
+  });
 
   room.state.players.forEach((p, index) => {
     let playerHand = hands[index];
@@ -477,13 +499,25 @@ function startNewRound(roomCode: string) {
       const rand = Math.random() * 100;
       
       if (rand < variableChance) {
+        const dealtCards = new Set(dealtCardIds);
+        dealtCards.forEach(id => {
+          if (playerHand.some(c => c.id === id)) {
+            dealtCards.delete(id);
+          }
+        });
+        
+        const availableCards = room.deck.filter(c => !dealtCardIds.has(c.id));
         const advantageType = Math.random();
         
         if (advantageType < 0.25) {
           const handType = Math.random() < 0.5 ? 'three_of_a_kind' : 'straight_flush';
-          playerHand = generateSpecialHand(room.deck, handType);
+          playerHand = generateSpecialHand(availableCards, handType);
+          playerHand.forEach(card => dealtCardIds.add(card.id));
+          hands[index].forEach(card => dealtCardIds.delete(card.id));
         } else {
-          playerHand = subtlyBetterHand(playerHand, room.deck);
+          playerHand = subtlyBetterHand(playerHand, availableCards);
+          hands[index] = playerHand;
+          playerHand.forEach(card => dealtCardIds.add(card.id));
         }
       }
     }

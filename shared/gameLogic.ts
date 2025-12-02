@@ -290,12 +290,11 @@ export function generateRoomCode(): string {
   return code;
 }
 
-export function subtlyBetterHand(regularHand: Card[], deck: Card[]): Card[] {
-  const availableCards = deck.filter(c => !regularHand.some(rc => rc.id === c.id));
+export function subtlyBetterHand(regularHand: Card[], remainingCards: Card[]): Card[] {
   const swapCount = Math.random() < 0.6 ? 1 : 2;
   const hand = [...regularHand];
 
-  const highValueCards = availableCards.filter(c => RANK_VALUES[c.rank] >= 10).sort((a, b) => RANK_VALUES[b.rank] - RANK_VALUES[a.rank]);
+  const highValueCards = remainingCards.filter(c => RANK_VALUES[c.rank] >= 10).sort((a, b) => RANK_VALUES[b.rank] - RANK_VALUES[a.rank]);
   
   for (let i = 0; i < swapCount && highValueCards.length > 0; i++) {
     const lowValueIdx = hand.findIndex(c => RANK_VALUES[c.rank] < 7);
@@ -307,24 +306,20 @@ export function subtlyBetterHand(regularHand: Card[], deck: Card[]): Card[] {
   return hand;
 }
 
-export function generateSpecialHand(deck: Card[], handType: 'three_of_a_kind' | 'straight_flush'): Card[] {
-  const availableCards = [...deck];
+export function generateSpecialHand(availableCards: Card[], handType: 'three_of_a_kind' | 'straight_flush'): Card[] {
   const hand: Card[] = [];
+  const remaining = [...availableCards];
 
   if (handType === 'three_of_a_kind') {
     const ranks = [...RANKS];
     const selectedRank = ranks[Math.floor(Math.random() * ranks.length)];
     
-    const threeOfAKindCards = availableCards.filter(c => c.rank === selectedRank).slice(0, 3);
+    const threeOfAKindCards = remaining.filter(c => c.rank === selectedRank).slice(0, 3);
     hand.push(...threeOfAKindCards);
     
-    for (let i = 0; i < 6; i++) {
-      const randomIdx = Math.floor(Math.random() * availableCards.length);
-      const card = availableCards[randomIdx];
-      if (!hand.some(c => c.id === card.id)) {
-        hand.push(card);
-        if (hand.length === 9) break;
-      }
+    for (const card of threeOfAKindCards) {
+      const idx = remaining.findIndex(c => c.id === card.id);
+      if (idx !== -1) remaining.splice(idx, 1);
     }
   } else if (handType === 'straight_flush') {
     const suits = [...SUITS];
@@ -334,27 +329,21 @@ export function generateSpecialHand(deck: Card[], handType: 'three_of_a_kind' | 
     const straightRanks = RANKS.slice(startIdx, startIdx + 3);
     
     const straightFlushCards = straightRanks.map(rank => 
-      availableCards.find(c => c.rank === rank && c.suit === selectedSuit)
+      remaining.find(c => c.rank === rank && c.suit === selectedSuit)
     ).filter((c): c is Card => c !== undefined);
     
     hand.push(...straightFlushCards);
     
-    for (let i = 0; i < 6; i++) {
-      const randomIdx = Math.floor(Math.random() * availableCards.length);
-      const card = availableCards[randomIdx];
-      if (!hand.some(c => c.id === card.id)) {
-        hand.push(card);
-        if (hand.length === 9) break;
-      }
+    for (const card of straightFlushCards) {
+      const idx = remaining.findIndex(c => c.id === card.id);
+      if (idx !== -1) remaining.splice(idx, 1);
     }
   }
 
-  while (hand.length < 9) {
-    const randomIdx = Math.floor(Math.random() * availableCards.length);
-    const card = availableCards[randomIdx];
-    if (!hand.some(c => c.id === card.id)) {
-      hand.push(card);
-    }
+  while (hand.length < 9 && remaining.length > 0) {
+    const randomIdx = Math.floor(Math.random() * remaining.length);
+    hand.push(remaining[randomIdx]);
+    remaining.splice(randomIdx, 1);
   }
 
   return hand.slice(0, 9);
