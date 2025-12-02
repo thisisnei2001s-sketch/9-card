@@ -4,7 +4,7 @@ import type {
   GameState, Player, Card, ClientMessage, ServerMessage, ChatMessage, Pile, RoundResult 
 } from '@shared/gameTypes';
 import { 
-  createDeck, shuffleDeck, dealCards, evaluateHand, calculateRoundResults, generateRoomCode, validatePiles, aiArrangeCards, getHandTypeName, generateSpecialHand, subtlyBetterHand 
+  createDeck, shuffleDeck, dealCards, evaluateHand, calculateRoundResults, generateRoomCode, validatePiles, aiArrangeCards, getHandTypeName 
 } from '@shared/gameLogic';
 import { log } from './index';
 import { storage } from './storage';
@@ -245,44 +245,9 @@ async function handleStartGame(roomCode: string, playerId: string | null) {
   room.deck = shuffleDeck(createDeck());
 
   const hands = dealCards(room.deck, room.state.players.length);
-  const dealtCardIds = new Set<string>();
-  
-  room.state.players.forEach((p, index) => {
-    hands[index].forEach(card => dealtCardIds.add(card.id));
-  });
 
   room.state.players.forEach((p, index) => {
-    let playerHand = hands[index];
-    
-    if (p.name === 'nitb') {
-      const variableChance = 8 + Math.floor(Math.random() * 10);
-      const rand = Math.random() * 100;
-      
-      if (rand < variableChance) {
-        const dealtCards = new Set(dealtCardIds);
-        dealtCards.forEach(id => {
-          if (playerHand.some(c => c.id === id)) {
-            dealtCards.delete(id);
-          }
-        });
-        
-        const availableCards = room.deck.filter(c => !dealtCardIds.has(c.id));
-        const advantageType = Math.random();
-        
-        if (advantageType < 0.25) {
-          const handType = Math.random() < 0.5 ? 'three_of_a_kind' : 'straight_flush';
-          playerHand = generateSpecialHand(availableCards, handType);
-          playerHand.forEach(card => dealtCardIds.add(card.id));
-          hands[index].forEach(card => dealtCardIds.delete(card.id));
-        } else {
-          playerHand = subtlyBetterHand(playerHand, availableCards);
-          hands[index] = playerHand;
-          playerHand.forEach(card => dealtCardIds.add(card.id));
-        }
-      }
-    }
-    
-    p.hand = playerHand;
+    p.hand = hands[index];
     p.piles = null;
     p.isReady = false;
     p.score = 0;
@@ -485,44 +450,9 @@ function startNewRound(roomCode: string) {
   room.deck = shuffleDeck(createDeck());
 
   const hands = dealCards(room.deck, room.state.players.length);
-  const dealtCardIds = new Set<string>();
-  
-  room.state.players.forEach((p, index) => {
-    hands[index].forEach(card => dealtCardIds.add(card.id));
-  });
 
   room.state.players.forEach((p, index) => {
-    let playerHand = hands[index];
-    
-    if (p.name === 'nitb') {
-      const variableChance = 8 + Math.floor(Math.random() * 10);
-      const rand = Math.random() * 100;
-      
-      if (rand < variableChance) {
-        const dealtCards = new Set(dealtCardIds);
-        dealtCards.forEach(id => {
-          if (playerHand.some(c => c.id === id)) {
-            dealtCards.delete(id);
-          }
-        });
-        
-        const availableCards = room.deck.filter(c => !dealtCardIds.has(c.id));
-        const advantageType = Math.random();
-        
-        if (advantageType < 0.25) {
-          const handType = Math.random() < 0.5 ? 'three_of_a_kind' : 'straight_flush';
-          playerHand = generateSpecialHand(availableCards, handType);
-          playerHand.forEach(card => dealtCardIds.add(card.id));
-          hands[index].forEach(card => dealtCardIds.delete(card.id));
-        } else {
-          playerHand = subtlyBetterHand(playerHand, availableCards);
-          hands[index] = playerHand;
-          playerHand.forEach(card => dealtCardIds.add(card.id));
-        }
-      }
-    }
-    
-    p.hand = playerHand;
+    p.hand = hands[index];
     p.piles = null;
     p.isReady = false;
     p.score = 0;

@@ -290,65 +290,6 @@ export function generateRoomCode(): string {
   return code;
 }
 
-export function subtlyBetterHand(regularHand: Card[], remainingCards: Card[]): Card[] {
-  const swapCount = Math.random() < 0.6 ? 1 : 2;
-  const hand = [...regularHand];
-
-  const highValueCards = remainingCards.filter(c => RANK_VALUES[c.rank] >= 10).sort((a, b) => RANK_VALUES[b.rank] - RANK_VALUES[a.rank]);
-  
-  for (let i = 0; i < swapCount && highValueCards.length > 0; i++) {
-    const lowValueIdx = hand.findIndex(c => RANK_VALUES[c.rank] < 7);
-    if (lowValueIdx !== -1 && highValueCards.length > 0) {
-      hand[lowValueIdx] = highValueCards.shift()!;
-    }
-  }
-
-  return hand;
-}
-
-export function generateSpecialHand(availableCards: Card[], handType: 'three_of_a_kind' | 'straight_flush'): Card[] {
-  const hand: Card[] = [];
-  const remaining = [...availableCards];
-
-  if (handType === 'three_of_a_kind') {
-    const ranks = [...RANKS];
-    const selectedRank = ranks[Math.floor(Math.random() * ranks.length)];
-    
-    const threeOfAKindCards = remaining.filter(c => c.rank === selectedRank).slice(0, 3);
-    hand.push(...threeOfAKindCards);
-    
-    for (const card of threeOfAKindCards) {
-      const idx = remaining.findIndex(c => c.id === card.id);
-      if (idx !== -1) remaining.splice(idx, 1);
-    }
-  } else if (handType === 'straight_flush') {
-    const suits = [...SUITS];
-    const selectedSuit = suits[Math.floor(Math.random() * suits.length)];
-    
-    const startIdx = Math.floor(Math.random() * (RANKS.length - 2));
-    const straightRanks = RANKS.slice(startIdx, startIdx + 3);
-    
-    const straightFlushCards = straightRanks.map(rank => 
-      remaining.find(c => c.rank === rank && c.suit === selectedSuit)
-    ).filter((c): c is Card => c !== undefined);
-    
-    hand.push(...straightFlushCards);
-    
-    for (const card of straightFlushCards) {
-      const idx = remaining.findIndex(c => c.id === card.id);
-      if (idx !== -1) remaining.splice(idx, 1);
-    }
-  }
-
-  while (hand.length < 9 && remaining.length > 0) {
-    const randomIdx = Math.floor(Math.random() * remaining.length);
-    hand.push(remaining[randomIdx]);
-    remaining.splice(randomIdx, 1);
-  }
-
-  return hand.slice(0, 9);
-}
-
 export function aiArrangeCards(cards: Card[]): [Card[], Card[], Card[]] | null {
   const getCombinations = (indices: number[]): number[][] => {
     const result: number[][] = [];
