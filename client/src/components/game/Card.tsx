@@ -33,10 +33,10 @@ export function Card({
   };
 
   const cornerSizes = {
-    xs: 'text-[clamp(0.5rem,1.25vw,0.625rem)]',
-    small: 'text-[clamp(0.75rem,1.75vw,0.875rem)]',
-    medium: 'text-[clamp(0.875rem,2vw,1.125rem)]',
-    large: 'text-[clamp(1.25rem,2.5vw,1.5rem)]'
+    xs: 'text-[clamp(0.25rem,0.75vw,0.375rem)]',
+    small: 'text-[clamp(0.5rem,1vw,0.625rem)]',
+    medium: 'text-[clamp(0.625rem,1.25vw,0.75rem)]',
+    large: 'text-[clamp(0.75rem,1.5vw,0.875rem)]'
   };
 
   const dealAnimation = {
@@ -101,7 +101,7 @@ export function Card({
       </div>
       
       <div className={`flex-1 flex items-center justify-center ${suitColor === 'red' ? 'text-red-600' : 'text-gray-900'}`}>
-        <span className={`text-[clamp(2.5rem,${size === 'large' ? '12vw' : size === 'medium' ? '10vw' : '8vw'},5rem)]`}>
+        <span className={`text-[clamp(1.5rem,${size === 'large' ? '10vw' : size === 'medium' ? '8vw' : '6vw'},3.75rem)]`}>
           {suitSymbol}
         </span>
       </div>
